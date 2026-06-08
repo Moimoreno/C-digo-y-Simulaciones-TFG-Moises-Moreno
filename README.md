@@ -1,5 +1,6 @@
 # C-digo-y-Simulaciones-TFG-Moises-Moreno
-Código y Simulaciones realizadas en el TFG donde buscamos generalizar las profundidades célebres ya conocidas
+Código y Simulaciones realizadas en el TFG donde buscamos generalizar las profundidades célebres ya conocidas.
+
 En este Github se tiene acceso a los archivos FNmejorada.R y funcionesTFG.R, donde se podrán observar las funciones utilizadas tanto en el archivo simulaciones.qmd como en analisis_oferta_electrica_quantiles_precios.R.
 Y también se tiene acceso a quantile_data_moises_TFG.Rdata, donde se encuentran los datos de las ofertas eléctricas que van a sar analizados.
 
