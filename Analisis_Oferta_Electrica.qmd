@@ -1,0 +1,184 @@
+---
+title: "Analisis_Oferta_Electrica"
+format: 
+  html:
+    embed-resources: true
+editor: visual
+---
+
+```{r}
+library("fdaPOIFD")
+library(ggplot2)
+library(dplyr)
+library(reshape2)
+library("ddalpha")
+source("FNmejorada.R")
+library(DiceOptim)
+library(fda.usc)
+source("funcionesTFG.R")
+library(tidyr)
+library(doParallel)
+library(foreach)
+library(fda.usc)
+library(MASS)
+library(mgcv)
+
+```
+
+```{r}
+load("C:/Users/Usuario/OneDrive/Desktop/Universidad/TFG/quantile_data_moises_TFG.RData")
+
+```
+
+```{r}
+
+dim(price_Qmat)
+length(outliers)
+
+
+matplot(t(price_Qmat), type = "l", lty = 1, col = "lightgrey", 
+        xlab = "Cuantiles", 
+        ylab = "Precio", 
+        main = "Curvas de Precio: Normales vs Outliers")
+matlines(t(price_Qmat[outliers, ]), type = "l", lty = 1, lwd = 2, col = "red")
+legend("topleft", legend = c("Curvas Normales", "Outliers"), 
+       col = c("lightgrey", "red"), lty = 1, lwd = c(1, 2))
+```
+
+### Curvas atípicas
+
+```{r}
+resultados_totales <- readRDS("resultados_analisis_oferta2.rds")
+```
+
+```{r}
+
+alphas_constantes <- sapply(resultados_totales, function(x) x$Parametros_Usados$Mejor_Alpha_Constante)
+
+alphas_funcionales <- sapply(resultados_totales, function(x) x$Parametros_Usados$Alphas_Puntos_Vector)
+
+mediana_funcional <- apply(alphas_funcionales, 1, median, na.rm = TRUE)
+
+
+frecuencias <- table(factor(alphas_constantes, levels = seq(0.5, 16, by = 0.5)))
+barplot(frecuencias, 
+        main = "Frecuencia de Alpha Constante", 
+        xlab = expression(alpha), 
+        ylab = "Frecuencia Total", 
+        col = "#4682B4", 
+        border = "white",
+        las = 1, 
+        cex.names = 0.7)
+
+matplot(alphas_funcionales, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0.6, 0.6, 0.6, 0.3), 
+        main = "Funciones Alpha con Mediana", 
+        xlab = "Cuantiles", 
+        ylab = expression(alpha),
+        las = 1,
+        ylim = c(0.5, 16))
+
+lines(mediana_funcional, col = "red", lwd = 3)
+```
+
+```{r}
+matplot(alphas_funcionales, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0.6, 0.6, 0.6, 0.3), 
+        main = "Funciones Alpha", 
+        xlab = "Cuantiles", 
+        ylab = expression(alpha),
+        las = 1,
+        ylim = c(0.5, 16))
+```
+
+```{r}
+df_todos <- do.call(rbind, lapply(resultados_totales, function(x) x$Metricas))
+
+medias <- aggregate(cbind(pc, pf, MCC) ~ Metodo, data = df_todos, FUN = mean, na.rm = TRUE)
+sds <- aggregate(cbind(pc, pf, MCC) ~ Metodo, data = df_todos, FUN = sd, na.rm = TRUE)
+
+resumen_final <- data.frame(
+  Metodo = medias$Metodo,
+  Media_pc = round(medias$pc, 4),
+  SD_pc = round(sds$pc, 4),
+  Media_pf = round(medias$pf, 4),
+  SD_pf = round(sds$pf, 4),
+  Media_MCC = round(medias$MCC, 4),
+  SD_MCC = round(sds$MCC, 4)
+)
+
+print(resumen_final)
+```
+
+## 300 muestras de curvas no atípicas
+
+```{r}
+resultados_totales3 <- readRDS("resultados_analisis_oferta3.rds")
+```
+
+```{r}
+
+alphas_constantes3 <- sapply(resultados_totales3, function(x) x$Parametros_Usados$Mejor_Alpha_Constante)
+
+alphas_funcionales3 <- sapply(resultados_totales3, function(x) x$Parametros_Usados$Alphas_Puntos_Vector)
+
+mediana_funcional3 <- apply(alphas_funcionales3, 1, median, na.rm = TRUE)
+
+
+frecuencias3 <- table(factor(alphas_constantes3, levels = seq(0.5, 16, by = 0.5)))
+barplot(frecuencias3, 
+        main = "Frecuencia de Alpha Constante", 
+        xlab = expression(alpha), 
+        ylab = "Frecuencia Total", 
+        col = "#4682B4", 
+        border = "white",
+        las = 1, 
+        cex.names = 0.7)
+
+matplot(alphas_funcionales3, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0.6, 0.6, 0.6, 0.3), 
+        main = "Funciones Alpha con Mediana", 
+        xlab = "Cuantiles", 
+        ylab = expression(alpha),
+        las = 1,
+        ylim = c(0.5, 16))
+
+lines(mediana_funcional3, col = "red", lwd = 3)
+```
+
+```{r}
+matplot(alphas_funcionales3, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0.6, 0.6, 0.6, 0.3), 
+        main = "Funciones Alpha", 
+        xlab = "Cuantiles", 
+        ylab = expression(alpha),
+        las = 1,
+        ylim = c(0.5, 16))
+```
+
+```{r}
+df_todos3 <- do.call(rbind, lapply(resultados_totales3, function(x) x$Metricas))
+
+medias3 <- aggregate(cbind(pc, pf, MCC) ~ Metodo, data = df_todos3, FUN = mean, na.rm = TRUE)
+sds3 <- aggregate(cbind(pc, pf, MCC) ~ Metodo, data = df_todos3, FUN = sd, na.rm = TRUE)
+
+resumen_final3 <- data.frame(
+  Metodo = medias3$Metodo,
+  Media_pc = round(medias3$pc, 4),
+  SD_pc = round(sds3$pc, 4),
+  Media_pf = round(medias3$pf, 4),
+  SD_pf = round(sds3$pf, 4),
+  Media_MCC = round(medias3$MCC, 4),
+  SD_MCC = round(sds3$MCC, 4)
+)
+
+print(resumen_final3)
+```
