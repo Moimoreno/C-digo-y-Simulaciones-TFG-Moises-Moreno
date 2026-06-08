@@ -1,0 +1,3688 @@
+---
+title: "TFGcompletoV2"
+format: 
+  html:
+    embed-resources: true
+editor: visual
+execute:
+  cache: true
+---
+
+## Código Completo TFG
+
+## Librerías
+
+```{r librerias}
+library("fdaPOIFD")
+library(ggplot2)
+library(dplyr)
+library(reshape2)
+library("ddalpha")
+source("FNmejorada.R")
+library(DiceOptim)
+library(fda.usc)
+source("funcionesTFG.R")
+library(tidyr)
+library(doParallel)
+library(foreach)
+library(fda.usc)
+library(MASS)
+library(mgcv)
+library(doRNG)
+
+```
+
+```{r semilla}
+set.seed(1)
+```
+
+## Tema 1
+
+```{r}
+mod1 <- modelo1(100,100)$lista_Res
+plotPOFD_C(mod1)
+```
+
+## Tema 2
+
+```{r}
+datos <- c(rnorm(100, mean = 50, sd = 10), 10, 95, 100)
+
+boxplot(datos, 
+        col = "lightblue",
+        border = "darkblue",
+        pch = 19) 
+
+text(x = 1.2, y = quantile(datos, 0.5), "Mediana", col = "red", pos = 4)
+text(x = 1.2, y = quantile(datos, 0.25), "Q1 (25%)", pos = 4)
+text(x = 1.2, y = quantile(datos, 0.75), "Q3 (75%)", pos = 4)
+text(x = 1.2, y = min(datos[datos > 20]), "Bigote inferior", pos = 4)
+text(x = 1.2, y = max(datos[datos < 90]), "Bigote superior", pos = 4)
+text(x = 0.8, y = 10, "Dato Atípico (Outlier)", col = "red", pos = 2)
+text(x = 0.8, y = 98, "Dato Atípico (Outlier)", col = "red", pos = 2)
+```
+
+```{r}
+boxplotPOFD_alpha(modelo2(100,100)$lista_Res)
+```
+
+```{r}
+
+## Begin Figure 1 ##
+set.seed(4:1)
+par(mfrow=c(1,2))
+m=c(2,2)
+N=500
+Sx=matrix(rnorm(2*N),ncol=2)
+Sy=m+matrix(rnorm(2*N),ncol=2)
+
+dxy<-mdepth.HS(Sx,Sy)
+dyx<-mdepth.HS(Sy,Sx,proj=dxy$proj)
+dxx<-mdepth.HS(Sx,proj=dxy$proj)
+dyy<-mdepth.HS(Sy,proj=dxy$proj)
+
+DXX=dxx$dep
+DXY=dxy$dep
+DYX=dyx$dep
+DYY=dyy$dep
+
+Mxy=max(c(DXX,DYX,DXY,DYY))
+
+plot(c(0,Mxy),c(0,Mxy),col="white",xlab="Depth w.r.t. Sample P",ylab="Depth w.r.t. Sample Q", main="DD-plot #1" )
+#points(DXX,DXY,col="blue",pch=3)
+#points(DYX,DYY,col="red",pch=3)
+
+points(DYX,DYY,col="gray50",pch=21)
+points(DXX,DXY,col="black",pch="+")
+abline(a=0,b=1)
+# Simulaciones 1.b
+m=c(0,0)
+s1=2^.5
+s2=2^.5
+s12=0
+s=matrix(c(s1,s12,s12,s2),nrow=2)
+N=500
+
+Sx=matrix(rnorm(2*N),ncol=2)
+Sy=m+matrix(rnorm(2*N),ncol=2)%*%s
+
+dxy<-mdepth.HS(Sx,Sy)
+dxx<-mdepth.HS(Sx,proj=dxy$proj)
+dyy<-mdepth.HS(Sy,proj=dxy$proj)
+dyx<-mdepth.HS(Sy,Sx,proj=dxy$proj)
+
+DXX=dxx$dep
+DXY=dxy$dep
+DYX=dyx$dep
+DYY=dyy$dep
+
+Mxy=max(c(DXX,DYX,DXY,DYY))
+
+plot(c(0,Mxy),c(0,Mxy),col="white",xlab="Depth w.r.t. Sample P",ylab="Depth w.r.t. Sample Q", main="DD-plot #2" )
+points(DYX,DYY,col="gray50",pch=21)#col="red")#,pch=3)
+points(DXX,DXY,col="black",pch="+")#col="blue")#,pch=3)
+abline(a=0,b=1)
+## End Figure 1 ##
+```
+
+```{r}
+## Begin Figure 2 ##
+par(mfrow=c(1,2))
+Sy=SampleUnif(0,1,N,0)
+Sx=SampleUnif(.5,.6,N,.65)
+plot(c(-2,1),c(-1.5,1.5),col="white",xlab=" ",ylab=" ",main="(a) Scatterplot")
+points(Sy,col="gray50",pch=21)
+points(Sx,col="black",pch="+")
+
+dxy<-mdepth.HS(Sx,Sy)
+dxx=mdepth.HS(Sx,Sx,proj=dxy$proj)
+dyy=mdepth.HS(Sy,Sy,proj=dxy$proj)
+dyx<-mdepth.HS(Sy,Sx,proj=dxy$proj)
+
+DXX=dxx$dep
+DXY=dxy$dep
+DYX=dyx$dep
+DYY=dyy$dep
+Mxy=max(c(DXX,DYX,DXY,DYY))
+
+plot(c(0,Mxy),c(0,Mxy),col="white",xlab="Depth w.r.t. Sample P",ylab="Depth w.r.t. Sample Q", main="(b) DD-plot" )
+points(DYX,DYY,col="gray50",pch=21)
+points(DXX,DXY,col="black",pch="+")
+## End Figure 2 ##
+```
+
+## Tema 3
+
+```{r}
+
+ejemplo <- modelo2(100, 100, 6)$lista_Res
+
+grid_alphas <- c(1, 1.5, 2, 2.5, 3)
+
+
+prof_mbd <- 2*POIFD_nueva(data = ejemplo, type = "MBD")
+df_plot <- data.frame(MBD = as.numeric(prof_mbd))
+
+for (a in grid_alphas) {
+  prof_custom <- POIFD_nueva(data = ejemplo, type = "AL", alpha = a)
+  nombre_col <- paste0("Alpha_", a)
+  df_plot[[nombre_col]] <- as.numeric(prof_custom)
+}
+
+df_long <- pivot_longer(df_plot, 
+                        cols = starts_with("Alpha"), 
+                        names_to = "Alpha_Valor", 
+                        values_to = "Profundidad_Custom")
+
+
+grafico <- ggplot(df_long, aes(x = MBD, y = Profundidad_Custom, color = Alpha_Valor)) +
+  geom_point(alpha = 0.7, size = 2) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "black", linewidth = 1) +
+  labs(
+    x = "2*Profundidad MBD",
+    y = "Alpha-Profundidad",
+    color = "Valor de Alpha"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    legend.position = "right"
+  )
+
+print(grafico)
+```
+
+```{r}
+
+
+grid_alphas <- c(0.5, 1, 1.5, 2, 2.5)
+
+prof_mbd <- POIFD_nueva(data = ejemplo, type = "FMD")
+df_plot <- data.frame(MBD = as.numeric(prof_mbd))
+
+for (a in grid_alphas) {
+  prof_custom <- POIFD_nueva(data = ejemplo, type = "AL", alpha = a)
+  nombre_col <- paste0("Alpha_", a)
+  df_plot[[nombre_col]] <- as.numeric(prof_custom)
+}
+
+
+df_long <- pivot_longer(df_plot, 
+                        cols = starts_with("Alpha"), 
+                        names_to = "Alpha_Valor", 
+                        values_to = "Profundidad_Custom")
+
+
+grafico <- ggplot(df_long, aes(x = MBD, y = Profundidad_Custom, color = Alpha_Valor)) +
+  geom_point(alpha = 0.7, size = 2) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "black", linewidth = 1) +
+  labs(
+    x = "Profundidad FMD",
+    y = "Alpha-Profundidad",
+    color = "Valor de Alpha"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    legend.position = "right"
+  )
+
+print(grafico)
+```
+
+## Tema 4
+
+```{r}
+plotPOFD_C(modelo2(100,100)$lista_Res)
+```
+
+```{r}
+plotPOFD_C(modelo3(100,100)$lista_Res)
+```
+
+```{r}
+plotPOFD_C(modelo4(100,100)$lista_Res)
+```
+
+```{r}
+plotPOFD_C(modelo5(100,100)$lista_Res)
+```
+
+```{r}
+modeloC1 <-  modelo1Clasif(n_datos1 = 100, n_datos2 = 100, n_test = 50)
+
+
+xx <- modeloC1$xx
+yy <- modeloC1$yy
+
+plot(xx, col = c(rep("blue", 100), rep("red", 100)), 
+     main = "Modelo 1",
+     xlab = "t", ylab = "X(t)")
+
+legend("topright",
+       legend = c("Población 1", "Población 2"),
+       col = c("blue", "red"),
+       lty = 1,
+       lwd = 2,
+       bty = "n")
+
+
+plot(xx[yy == 1], col = "blue", 
+     main = "Modelo 1: Datos de Entrenamiento (Población 1)",
+     xlab = "Tiempo (t)", ylab = "X(t)")
+
+
+plot(xx[yy == 2], col = "red", 
+     main = "Modelo 1: Datos de Entrenamiento (Población 2)",
+     xlab = "Tiempo (t)", ylab = "X(t)")
+```
+
+```{r}
+modeloC2 <-  modelo4Clasif(n_datos1 = 50, n_test = 50)
+
+xx <- modeloC2$xx
+yy <- modeloC2$yy
+x.test <- modeloC2$x.test
+yy.test <- modeloC2$yy.test
+plot(xx, col = yy, main = "Modelo 2",
+     xlab = "t", ylab = "X(t)")
+
+legend("topright", 
+       legend = c("Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4"), 
+       col = 1:4,
+       lty = 1,
+       lwd = 2,
+       bty = "n")
+
+
+plot(x.test, col = yy.test, main = "Modelo 2",
+     xlab = "t", ylab = "X(t)")
+
+legend("topright", 
+       legend = c("Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4"), 
+       col = 1:4,
+       lty = 1,
+       lwd = 2,
+       bty = "n")
+
+
+par(mfrow=c(2,2)) 
+plot(xx[yy==1], col=1, main="Grupo 1 (mu0)")
+plot(xx[yy==2], col=2, main="Grupo 2 (mu1)")
+plot(xx[yy==3], col=3, main="Grupo 3 (mu2)")
+plot(xx[yy==4], col=4, main="Grupo 4 (mu3)")
+par(mfrow=c(1,1))
+```
+
+## Detección de atípicos
+
+Modelo 2
+
+```{r resultado2}
+resultado2 <- alpha_prof_puntos_totalD(type = "Modelo2", n.sim = 1000, n.curves = 100, grid = 50, n.outliers = 5, grid_alpha = seq(0.5, 8, by = 0.5))
+```
+
+```{r r2_1}
+
+n_sim <- length(resultado2$Resultados_Funcion_Alpha_Por_Simulacion)
+
+# alpha(t)
+lista_alphas <- lapply(resultado2$Resultados_Funcion_Alpha_Por_Simulacion, function(x) x$Mejores_Alphas_Puntos)
+
+matriz_alphas <- do.call(cbind, lista_alphas)
+
+# alpha(t) media
+alpha_medio <- rowMeans(matriz_alphas, na.rm = TRUE)
+
+matplot(matriz_alphas, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0, 0, 1, alpha = 0.05), 
+        xlab = "t", 
+        ylab = expression(alpha(t)),
+        ylim = c(0.5, 8),
+        main = paste("Distribución de las funciones", expression(alpha(t)), "óptimas (", n_sim, "simulaciones)"))
+
+lines(alpha_medio, col = "red", lwd = 3)
+
+legend("topright", 
+       legend = c(expression(alpha(t) ~ "Simulada"), expression(alpha(t) ~ "Promedio")), 
+       col = c("blue", "red"), 
+       lwd = c(1, 3), 
+       lty = 1,
+       bty = "n")
+```
+
+```{r r2_2}
+# alphas constantes óptimos
+alphas_constantes <- resultado2$Mejor_Alpha_Global_Por_Simulacion$Alpha_Optimo
+frecuencias_alpha <- table(alphas_constantes)
+
+barplot(frecuencias_alpha, 
+        main = expression("Frecuencia de los Valores " ~ alpha ~ " Constantes Óptimos"),
+        xlab = expression("Valor de " ~ alpha),
+        ylab = "Número de Simulaciones",
+        col = "steelblue", 
+        border = "white")
+
+hist(alphas_constantes, 
+     probability = TRUE,
+     main = expression("Distribución del " ~ alpha ~ " Constante Óptimo"),
+     xlab = expression("Valor de " ~ alpha),
+     ylab = "Densidad",
+     col = "lightgray", 
+     border = "white",
+     xlim = c(0.5, 8),
+     breaks = 20) 
+
+lines(density(alphas_constantes, na.rm = TRUE), col = "red", lwd = 2)
+```
+
+Modelo 3
+
+```{r resultado3}
+resultado3 <- alpha_prof_puntos_totalD(type = "Modelo3", n.sim = 1000, n.curves = 100, grid = 50, n.outliers = 5, grid_alpha = seq(0.5, 8, by = 0.5))
+```
+
+```{r r3_1}
+
+n_sim <- length(resultado3$Resultados_Funcion_Alpha_Por_Simulacion)
+
+# alpha(t)
+lista_alphas <- lapply(resultado3$Resultados_Funcion_Alpha_Por_Simulacion, function(x) x$Mejores_Alphas_Puntos)
+
+matriz_alphas <- do.call(cbind, lista_alphas)
+
+# alpha(t) media
+alpha_medio <- rowMeans(matriz_alphas, na.rm = TRUE)
+
+matplot(matriz_alphas, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0, 0, 1, alpha = 0.05), 
+        xlab = "t", 
+        ylab = expression(alpha(t)),
+        ylim = c(0.5, 8),
+        main = paste("Distribución de las funciones", expression(alpha(t)), "óptimas (", n_sim, "simulaciones)"))
+
+lines(alpha_medio, col = "red", lwd = 3)
+
+legend("topright", 
+       legend = c(expression(alpha(t) ~ "Simulada"), expression(alpha(t) ~ "Promedio")), 
+       col = c("blue", "red"), 
+       lwd = c(1, 3), 
+       lty = 1,
+       bty = "n")
+```
+
+```{r r3_2}
+# alphas constantes óptimos
+alphas_constantes <- resultado3$Mejor_Alpha_Global_Por_Simulacion$Alpha_Optimo
+frecuencias_alpha <- table(alphas_constantes)
+
+barplot(frecuencias_alpha, 
+        main = expression("Frecuencia de los Valores " ~ alpha ~ " Constantes Óptimos"),
+        xlab = expression("Valor de " ~ alpha),
+        ylab = "Número de Simulaciones",
+        col = "steelblue", 
+        border = "white")
+
+hist(alphas_constantes, 
+     probability = TRUE,
+     main = expression("Distribución del " ~ alpha ~ " Constante Óptimo"),
+     xlab = expression("Valor de " ~ alpha),
+     ylab = "Densidad",
+     col = "lightgray", 
+     border = "white",
+     xlim = c(0.5, 8),
+     breaks = 20) 
+
+lines(density(alphas_constantes, na.rm = TRUE), col = "red", lwd = 2)
+```
+
+Modelo 4
+
+```{r resultado4}
+resultado4 <- alpha_prof_puntos_totalD(type = "Modelo4", n.sim = 1000, n.curves = 100, grid = 50, n.outliers = 5, grid_alpha = seq(0.5, 8, by = 0.5))
+```
+
+```{r r4_1}
+n_sim <- length(resultado4$Resultados_Funcion_Alpha_Por_Simulacion)
+
+# alpha(t)
+lista_alphas <- lapply(resultado4$Resultados_Funcion_Alpha_Por_Simulacion, function(x) x$Mejores_Alphas_Puntos)
+
+matriz_alphas <- do.call(cbind, lista_alphas)
+
+# alpha(t) media
+alpha_medio <- rowMeans(matriz_alphas, na.rm = TRUE)
+
+matplot(matriz_alphas, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0, 0, 1, alpha = 0.05), 
+        xlab = "t", 
+        ylab = expression(alpha(t)),
+        ylim = c(0.5, 8),
+        main = paste("Distribución de las funciones", expression(alpha(t)), "óptimas (", n_sim, "simulaciones)"))
+
+lines(alpha_medio, col = "red", lwd = 3)
+
+legend("topright", 
+       legend = c(expression(alpha(t) ~ "Simulada"), expression(alpha(t) ~ "Promedio")), 
+       col = c("blue", "red"), 
+       lwd = c(1, 3), 
+       lty = 1,
+       bty = "n")
+```
+
+```{r r4_2}
+# alphas constantes óptimos
+alphas_constantes <- resultado4$Mejor_Alpha_Global_Por_Simulacion$Alpha_Optimo
+frecuencias_alpha <- table(alphas_constantes)
+
+barplot(frecuencias_alpha, 
+        main = expression("Frecuencia de los Valores " ~ alpha ~ " Constantes Óptimos"),
+        xlab = expression("Valor de " ~ alpha),
+        ylab = "Número de Simulaciones",
+        col = "steelblue", 
+        border = "white")
+
+hist(alphas_constantes, 
+     probability = TRUE,
+     main = expression("Distribución del " ~ alpha ~ " Constante Óptimo"),
+     xlab = expression("Valor de " ~ alpha),
+     ylab = "Densidad",
+     col = "lightgray", 
+     border = "white",
+     xlim = c(0.5, 8),
+     breaks = 20) 
+
+lines(density(alphas_constantes, na.rm = TRUE), col = "red", lwd = 2)
+```
+
+Modelo 5
+
+```{r resultado5}
+resultado5 <- alpha_prof_puntos_totalD(type = "Modelo5", n.sim = 1000, n.curves = 100, grid = 50, n.outliers = 5, grid_alpha = seq(0.5, 8, by = 0.5))
+```
+
+```{r r5_1}
+n_sim <- length(resultado5$Resultados_Funcion_Alpha_Por_Simulacion)
+
+# alpha(t)
+lista_alphas <- lapply(resultado5$Resultados_Funcion_Alpha_Por_Simulacion, function(x) x$Mejores_Alphas_Puntos)
+
+matriz_alphas <- do.call(cbind, lista_alphas)
+
+# alpha(t) media
+alpha_medio <- rowMeans(matriz_alphas, na.rm = TRUE)
+
+matplot(matriz_alphas, 
+        type = "l", 
+        lty = 1, 
+        col = rgb(0, 0, 1, alpha = 0.05), 
+        xlab = "t", 
+        ylab = expression(alpha(t)),
+        ylim = c(0.5, 8),
+        main = paste("Distribución de las funciones", expression(alpha(t)), "óptimas (", n_sim, "simulaciones)"))
+
+lines(alpha_medio, col = "red", lwd = 3)
+
+legend("topright", 
+       legend = c(expression(alpha(t) ~ "Simulada"), expression(alpha(t) ~ "Promedio")), 
+       col = c("blue", "red"), 
+       lwd = c(1, 3), 
+       lty = 1,
+       bty = "n")
+```
+
+```{r r5_2}
+# alphas constantes óptimos
+alphas_constantes <- resultado5$Mejor_Alpha_Global_Por_Simulacion$Alpha_Optimo
+frecuencias_alpha <- table(alphas_constantes)
+
+barplot(frecuencias_alpha, 
+        main = expression("Frecuencia de los Valores " ~ alpha ~ " Constantes Óptimos"),
+        xlab = expression("Valor de " ~ alpha),
+        ylab = "Número de Simulaciones",
+        col = "steelblue", 
+        border = "white")
+
+hist(alphas_constantes, 
+     probability = TRUE,
+     main = expression("Distribución del " ~ alpha ~ " Constante Óptimo"),
+     xlab = expression("Valor de " ~ alpha),
+     ylab = "Densidad",
+     col = "lightgray", 
+     border = "white",
+     xlim = c(0.5, 8),
+     breaks = 20) 
+
+lines(density(alphas_constantes, na.rm = TRUE), col = "red", lwd = 2)
+```
+
+```{r}
+print("1")
+```
+
+```{r}
+print("2")
+```
+
+```{r}
+print("3")
+```
+
+```{r}
+print("4")
+```
+
+```{r}
+print("5")
+```
+
+```{r}
+print("6")
+```
+
+```{r}
+print("7")
+```
+
+```{r}
+print("8")
+```
+
+```{r}
+print("9")
+```
+
+```{r}
+print("10")
+```
+
+```{r}
+print("11")
+```
+
+```{r}
+print("12")
+```
+
+```{r}
+print("13")
+```
+
+```{r}
+print("14")
+```
+
+## Clasificación de Modelos
+
+```{r}
+num_runs <- 200
+datos_modelo1 <- lapply(1:num_runs, function(i) {
+  modelo1Clasif(n_datos1 = 100, n_datos2 = 100, n_test = 50)
+})
+
+datos_modelo4 <- lapply(1:num_runs, function(i) {
+  modelo4Clasif(n_datos1 = 100, n_test = 50)
+})
+```
+
+Modelo 1
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, grid_alpha){
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  
+  n_new <- nrow(data_new)
+  d <- ncol(data_ref) 
+  
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  
+
+  if (is.vector(base_matriz)) {
+    base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  }
+  
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = grid_alpha, FUN = "^")
+  
+  POIFD <- apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d)
+  
+  if(!is.null(rownames(data_new))){
+    names(POIFD) <- rownames(data_new)
+  }else{
+    names(POIFD) <- 1:n_new
+  }
+  
+  return(POIFD)
+}
+
+
+buscar_alpha_t_optimo <- function(data_ref, data_contraste, grid_alpha) {
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_contraste, "fdata")) data_contraste <- data_contraste$data
+  
+  d <- ncol(data_ref)
+  mejor_alpha_t <- numeric(d)
+  
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_contraste <- 2 * abs(1/2 - F_ref(data_contraste[, j]))
+    
+    max_diferencia <- -Inf
+    mejor_a <- grid_alpha[1]
+    
+    for (a in grid_alpha) {
+      prof_ref_a <- 1 - (base_ref^a)
+      prof_contraste_a <- 1 - (base_contraste^a)
+      diferencia <- mean(prof_ref_a) - mean(prof_contraste_a)
+      
+      if (diferencia > max_diferencia) {
+        max_diferencia <- diferencia
+        mejor_a <- a
+      }
+    }
+    mejor_alpha_t[j] <- mejor_a
+  }
+  return(mejor_alpha_t)
+}
+
+#if (file.exists("progreso_TFG_Mod1_Original.txt")) file.remove("progreso_TFG_Mod1_Original.txt")
+
+num_cores <- detectCores() - 1 
+cl <- makeCluster(num_cores)
+clusterExport(cl, c("datos_modelo1", "depth.alpha", "depth.FM", "depth.RP", "POIFD_clasificacion", "buscar_alpha_t_optimo"))
+registerDoParallel(cl)
+
+hora_inicio <- Sys.time()
+cat("Iniciando Experimento Modelo 1 (Alphas Integrados) a las:", format(hora_inicio, "%H:%M:%S"), "\n")
+
+resultados_simulacion <- foreach(run = 1:num_runs, 
+                                 .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+                                   
+  datos <- datos_modelo1[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  xx_c1 <- xx[yy==1]; xx_c2 <- xx[yy==2]
+  xxd1_c1 <- xx.d1[yy==1]; xxd1_c2 <- xx.d1[yy==2]
+  
+  errores_iteracion <- rep(NA, 28)
+  
+  alphas_grid <- seq(0.5, 8, by = 0.5)
+  n_alphas <- length(alphas_grid)
+  
+  list_D1_c <- list(); list_D2_c <- list()
+  list_D3_d <- list(); list_D4_d <- list()
+  
+  for (i in 1:n_alphas) {
+    a <- alphas_grid[i]
+    list_D1_c[[i]] <- depth.alpha(xx, xx_c1, mi_alpha = a)$dep
+    list_D2_c[[i]] <- depth.alpha(xx, xx_c2, mi_alpha = a)$dep
+    list_D3_d[[i]] <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = a)$dep
+    list_D4_d[[i]] <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = a)$dep
+  }
+  
+  best_err_c <- Inf; best_i_c <- 1; best_j_c <- 1
+  best_err_d <- Inf; best_i_d <- 1; best_j_d <- 1
+  
+  for (i in 1:n_alphas) {     
+    for (j in 1:n_alphas) {   
+      df_tmp_c <- data.frame(Clase = yy, D1 = list_D1_c[[i]], D2 = list_D2_c[[j]])
+      err_c <- mean(lda(Clase ~ D1+D2, data = df_tmp_c, CV = TRUE)$class != yy)
+      if (err_c < best_err_c) { best_err_c <- err_c; best_i_c <- i; best_j_c <- j }
+      
+      df_tmp_d <- data.frame(Clase = yy, D3 = list_D3_d[[i]], D4 = list_D4_d[[j]])
+      err_d <- mean(lda(Clase ~ D3+D4, data = df_tmp_d, CV = TRUE)$class != yy)
+      if (err_d < best_err_d) { best_err_d <- err_d; best_i_d <- i; best_j_d <- j }
+    }
+  }
+  
+  best_alpha_c1 <- alphas_grid[best_i_c]; best_alpha_c2 <- alphas_grid[best_j_c]
+  best_alpha_d1 <- alphas_grid[best_i_d]; best_alpha_d2 <- alphas_grid[best_j_d]
+  
+  errores_iteracion[25] <- best_alpha_c1
+  errores_iteracion[26] <- best_alpha_c2
+  errores_iteracion[27] <- best_alpha_d1
+  errores_iteracion[28] <- best_alpha_d2
+  
+  try({
+    D1_tr_lda <- depth.alpha(xx, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_tr_lda <- depth.alpha(xx, xx_c2, mi_alpha = best_alpha_c2)$dep
+    D1_ts_lda <- depth.alpha(x.test, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_ts_lda <- depth.alpha(x.test, xx_c2, mi_alpha = best_alpha_c2)$dep
+    
+    D3_tr <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_tr <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    D3_ts <- depth.alpha(x.test.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_ts <- depth.alpha(x.test.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    
+    df_tr_lda <- data.frame(Clase = yy, D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_lda <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_lda_c <- lda(Clase ~ D1+D2, data = df_tr_lda)
+    mod_lda_d <- lda(Clase ~ D3+D4, data = df_tr_lda)
+    mod_lda_u <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda)
+    
+    errores_iteracion[1] <- mean(predict(mod_lda_c, df_ts_lda)$class != yy.test)
+    errores_iteracion[2] <- mean(predict(mod_lda_d, df_ts_lda)$class != yy.test)
+    errores_iteracion[3] <- mean(predict(mod_lda_u, df_ts_lda)$class != yy.test)
+    
+    df_tr_gam <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_gam <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_gam_c <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_d <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_u <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[4] <- mean(ifelse(predict(mod_gam_c, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[5] <- mean(ifelse(predict(mod_gam_d, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[6] <- mean(ifelse(predict(mod_gam_u, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  alpha_t_c1 <- buscar_alpha_t_optimo(xx_c1, xx_c2, alphas_grid)
+  alpha_t_c2 <- buscar_alpha_t_optimo(xx_c2, xx_c1, alphas_grid)
+  alpha_t_d1 <- buscar_alpha_t_optimo(xxd1_c1, xxd1_c2, alphas_grid)
+  alpha_t_d2 <- buscar_alpha_t_optimo(xxd1_c2, xxd1_c1, alphas_grid)
+  
+  try({
+    D1_tr_pt <- POIFD_clasificacion(xx_c1, xx, alpha_t_c1)
+    D2_tr_pt <- POIFD_clasificacion(xx_c2, xx, alpha_t_c2)
+    D1_ts_pt <- POIFD_clasificacion(xx_c1, x.test, alpha_t_c1)
+    D2_ts_pt <- POIFD_clasificacion(xx_c2, x.test, alpha_t_c2)
+    
+    D3_tr_pt <- POIFD_clasificacion(xxd1_c1, xx.d1, alpha_t_d1)
+    D4_tr_pt <- POIFD_clasificacion(xxd1_c2, xx.d1, alpha_t_d2)
+    D3_ts_pt <- POIFD_clasificacion(xxd1_c1, x.test.d1, alpha_t_d1)
+    D4_ts_pt <- POIFD_clasificacion(xxd1_c2, x.test.d1, alpha_t_d2)
+    
+    df_tr_lda_pt <- data.frame(Clase = yy, D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_lda_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_lda_c_pt <- lda(Clase ~ D1+D2, data = df_tr_lda_pt)
+    mod_lda_d_pt <- lda(Clase ~ D3+D4, data = df_tr_lda_pt)
+    mod_lda_u_pt <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda_pt)
+    
+    errores_iteracion[19] <- mean(predict(mod_lda_c_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[20] <- mean(predict(mod_lda_d_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[21] <- mean(predict(mod_lda_u_pt, df_ts_lda_pt)$class != yy.test)
+    
+    df_tr_gam_pt <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_gam_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_gam_c_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_d_pt <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_u_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[22] <- mean(ifelse(predict(mod_gam_c_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[23] <- mean(ifelse(predict(mod_gam_d_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[24] <- mean(ifelse(predict(mod_gam_u_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  FMD_calculada <- tryCatch({
+    F1_tr <- depth.FM(xx, xx_c1)$dep; F2_tr <- depth.FM(xx, xx_c2)$dep
+    F1_ts <- depth.FM(x.test, xx_c1)$dep; F2_ts <- depth.FM(x.test, xx_c2)$dep
+    F3_tr <- depth.FM(xx.d1, xxd1_c1)$dep; F4_tr <- depth.FM(xx.d1, xxd1_c2)$dep
+    F3_ts <- depth.FM(x.test.d1, xxd1_c1)$dep; F4_ts <- depth.FM(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, F1=F1_tr, F2=F2_tr, F3=F3_tr, F4=F4_tr),
+         ts = data.frame(F1=F1_ts, F2=F2_ts, F3=F3_ts, F4=F4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(FMD_calculada)) {
+    try({
+      df_tr_FMD <- FMD_calculada$tr; df_ts_FMD <- FMD_calculada$ts
+      mod_lda_c <- lda(Clase ~ F1+F2, data = df_tr_FMD)
+      mod_lda_d <- lda(Clase ~ F3+F4, data = df_tr_FMD)
+      mod_lda_u <- lda(Clase ~ F1+F2+F3+F4, data = df_tr_FMD)
+      errores_iteracion[7] <- mean(predict(mod_lda_c, df_ts_FMD)$class != yy.test)
+      errores_iteracion[8] <- mean(predict(mod_lda_d, df_ts_FMD)$class != yy.test)
+      errores_iteracion[9] <- mean(predict(mod_lda_u, df_ts_FMD)$class != yy.test)
+      df_tr_FMD$ClaseNum <- ifelse(df_tr_FMD$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts")+s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[10] <- mean(ifelse(predict(mod_gam_c, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[11] <- mean(ifelse(predict(mod_gam_d, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[12] <- mean(ifelse(predict(mod_gam_u, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+  RP_calculada <- tryCatch({
+    R1_tr <- depth.RP(xx, xx_c1)$dep; R2_tr <- depth.RP(xx, xx_c2)$dep
+    R1_ts <- depth.RP(x.test, xx_c1)$dep; R2_ts <- depth.RP(x.test, xx_c2)$dep
+    R3_tr <- depth.RP(xx.d1, xxd1_c1)$dep; R4_tr <- depth.RP(xx.d1, xxd1_c2)$dep
+    R3_ts <- depth.RP(x.test.d1, xxd1_c1)$dep; R4_ts <- depth.RP(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, R1=R1_tr, R2=R2_tr, R3=R3_tr, R4=R4_tr),
+         ts = data.frame(R1=R1_ts, R2=R2_ts, R3=R3_ts, R4=R4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(RP_calculada)) {
+    try({
+      df_tr_RP <- RP_calculada$tr; df_ts_RP <- RP_calculada$ts
+      mod_lda_c <- lda(Clase ~ R1+R2, data = df_tr_RP)
+      mod_lda_d <- lda(Clase ~ R3+R4, data = df_tr_RP)
+      mod_lda_u <- lda(Clase ~ R1+R2+R3+R4, data = df_tr_RP)
+      errores_iteracion[13] <- mean(predict(mod_lda_c, df_ts_RP)$class != yy.test)
+      errores_iteracion[14] <- mean(predict(mod_lda_d, df_ts_RP)$class != yy.test)
+      errores_iteracion[15] <- mean(predict(mod_lda_u, df_ts_RP)$class != yy.test)
+      df_tr_RP$ClaseNum <- ifelse(df_tr_RP$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts")+s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[16] <- mean(ifelse(predict(mod_gam_c, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[17] <- mean(ifelse(predict(mod_gam_d, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[18] <- mean(ifelse(predict(mod_gam_u, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod1_Original.txt", append = TRUE)
+  
+  list(errores = errores_iteracion, 
+       alphas_t = list(c1 = alpha_t_c1, c2 = alpha_t_c2, d1 = alpha_t_d1, d2 = alpha_t_d2))
+}
+stopCluster(cl)
+
+hora_fin <- Sys.time()
+tiempo_total <- difftime(hora_fin, hora_inicio, units = "mins")
+
+errores_matrix <- do.call(rbind, lapply(resultados_simulacion, function(x) x$errores))
+lista_funciones_alpha_t <- lapply(resultados_simulacion, function(x) x$alphas_t)
+
+nombres_columnas <- c(
+  "LDA_Alpha_Const_Curvas", "LDA_Alpha_Const_Deriv", "LDA_Alpha_Const_Unidas",
+  "GAM_Alpha_Const_Curvas", "GAM_Alpha_Const_Deriv", "GAM_Alpha_Const_Unidas",
+  "LDA_FMD_Curvas",         "LDA_FMD_Derivadas",     "LDA_FMD_Unidas",
+  "GAM_FMD_Curvas",         "GAM_FMD_Derivadas",     "GAM_FMD_Unidas",
+  "LDA_RP_Curvas",          "LDA_RP_Derivadas",      "LDA_RP_Unidas",
+  "GAM_RP_Curvas",          "GAM_RP_Derivadas",      "GAM_RP_Unidas",
+  "LDA_Alpha_Punt_Curvas",  "LDA_Alpha_Punt_Deriv",  "LDA_Alpha_Punt_Unidas",
+  "GAM_Alpha_Punt_Curvas",  "GAM_Alpha_Punt_Deriv",  "GAM_Alpha_Punt_Unidas",
+  "Alpha_Opt_Const_C1",     "Alpha_Opt_Const_C2",    "Alpha_Opt_Const_D1",    "Alpha_Opt_Const_D2"
+)
+
+colnames(errores_matrix) <- nombres_columnas
+
+errores_pct <- errores_matrix
+errores_pct[, c(1:24)] <- errores_pct[, c(1:24)] * 100
+
+medias <- colMeans(errores_pct, na.rm = TRUE)
+desviaciones <- apply(errores_pct, 2, sd, na.rm = TRUE)
+
+df_resultados <- data.frame(
+  Escenario = nombres_columnas,
+  Media_Error_Pct = round(medias, 2),
+  SD_Pct = round(desviaciones, 2)
+)
+
+
+cat(" MODELO 1\n")
+cat("Tiempo total de ejecucion:", round(as.numeric(tiempo_total), 2), "minutos.\n\n")
+
+print(df_resultados)
+```
+
+```{r}
+mat_c1 <- do.call(cbind, lapply(lista_funciones_alpha_t, function(x) x$c1))
+mat_c2 <- do.call(cbind, lapply(lista_funciones_alpha_t, function(x) x$c2))
+mat_d1 <- do.call(cbind, lapply(lista_funciones_alpha_t, function(x) x$d1))
+mat_d2 <- do.call(cbind, lapply(lista_funciones_alpha_t, function(x) x$d2))
+df_resultados$lista_funciones_alpha_t
+
+par(mfrow = c(2, 2))
+plot_nube_alpha <- function(matriz_datos, titulo) {
+  matplot(matriz_datos, 
+          type = "l", lty = 1, 
+          col = rgb(0, 0, 1, alpha = 0.05), 
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo)
+  
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+}
+
+plot_nube_alpha(mat_c1, "Alpha(t) - Curvas Originales (G1)")
+plot_nube_alpha(mat_c2, "Alpha(t) - Curvas Originales (G2)")
+plot_nube_alpha(mat_d1, "Alpha(t) - Derivadas (G1)")
+plot_nube_alpha(mat_d2, "Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+par(mfrow = c(2, 2))
+
+plot_box_alpha <- function(matriz_datos, titulo) {
+  boxplot(t(matriz_datos), 
+          outline = FALSE, 
+          col = "lightblue", border = "blue",
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo)
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+}
+
+plot_box_alpha(mat_c1, "Boxplot Alpha(t) - Curvas (G1)")
+plot_box_alpha(mat_c2, "Boxplot Alpha(t) - Curvas (G2)")
+plot_box_alpha(mat_d1, "Boxplot Alpha(t) - Derivadas (G1)")
+plot_box_alpha(mat_d2, "Boxplot Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+graficar_frecuencia_alpha_constante <- function(columna_nombre, titulo) {
+  valores <- errores_matrix[, columna_nombre]
+  valores <- valores[!is.na(valores)]
+  
+  frecuencias <- table(factor(valores, levels = seq(0.5, 8, by = 0.5)))
+  
+  barplot(frecuencias, main = titulo, xlab = expression(paste("Valor de ", alpha)),
+          ylab = "Frecuencia Total", col = "#4682B4", border = "white", las = 1)
+}
+
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante("Alpha_Opt_Const_C1", "Frecuencia Curva Grupo 1")
+graficar_frecuencia_alpha_constante("Alpha_Opt_Const_C2", "Frecuencia Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante("Alpha_Opt_Const_D1", "Frecuencia Derivada Grupo 1")
+graficar_frecuencia_alpha_constante("Alpha_Opt_Const_D2", "Frecuencia Derivada Grupo 2")
+
+
+graficar_densidad_alpha_constante <- function(columna_nombre, titulo) {
+  
+  valores <- errores_matrix[, columna_nombre]
+  valores <- as.numeric(valores[!is.na(valores)])
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 8))
+
+  lines(density(valores, na.rm = TRUE), 
+        col = "red", 
+        lwd = 2)
+}
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante("Alpha_Opt_Const_C1", "Densidad Curva Grupo 1")
+graficar_densidad_alpha_constante("Alpha_Opt_Const_C2", "Densidad Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante("Alpha_Opt_Const_D1", "Densidad Derivada Grupo 1")
+graficar_densidad_alpha_constante("Alpha_Opt_Const_D2", "Densidad Derivada Grupo 2")
+
+par(mfrow = c(1, 1))
+
+
+```
+
+Modelo 2
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, alpha_input){
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  n_new <- nrow(data_new); d <- ncol(data_ref) 
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  if (is.vector(base_matriz)) base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = alpha_input, FUN = "^")
+  return(apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d))
+}
+
+buscar_alpha_FIJO_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  dists <- sapply(grid_alpha, function(a) {
+    p_ref <- POIFD_clasificacion(data_ref, data_ref, a)
+    p_otros <- POIFD_clasificacion(data_ref, data_otros, a)
+    mean(p_ref) - mean(p_otros)
+  })
+  return(grid_alpha[which.max(dists)])
+}
+
+buscar_alpha_T_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  d <- ncol(data_ref); mejor_alpha_t <- numeric(d)
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_otros <- 2 * abs(1/2 - F_ref(data_otros[, j]))
+    v_dist <- sapply(grid_alpha, function(a) mean(1 - base_ref^a) - mean(1 - base_otros^a))
+    mejor_alpha_t[j] <- grid_alpha[which.max(v_dist)]
+  }
+  return(mejor_alpha_t)
+}
+
+
+#if (file.exists("progreso_TFG_Mod4_Final.txt")) file.remove("progreso_TFG_Mod4_Final.txt")
+cl <- makeCluster(detectCores() - 1)
+clusterExport(cl, c("datos_modelo4", "depth.alpha", "depth.FM", "depth.RP", 
+                    "POIFD_clasificacion", "buscar_alpha_FIJO_optimo", "buscar_alpha_T_optimo"))
+registerDoParallel(cl)
+
+
+resultados_simulacion <- foreach(run = 1:num_runs, .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+  
+  datos <- datos_modelo4[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  grupos <- lapply(1:4, function(g) xx[yy == g])
+  grupos_d <- lapply(1:4, function(g) xx.d1[yy == g])
+  alphas_grid <- seq(0.5, 8, by = 0.5)
+  
+  errores <- rep(NA, 24) 
+  af_c <- rep(NA, 4); af_d <- rep(NA, 4)
+
+ 
+  # ALPHA CONSTANTE
+  
+  try({
+    af_c <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    af_d <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Dtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, af_d[g])))
+    Dts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, af_d[g])))
+    
+    df_f <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1, 
+                       D1=Dtr[,1], D2=Dtr[,2], D3=Dtr[,3], D4=Dtr[,4], 
+                       D5=Dtr[,5], D6=Dtr[,6], D7=Dtr[,7], D8=Dtr[,8])
+    df_f_ts <- data.frame(D1=Dts[,1], D2=Dts[,2], D3=Dts[,3], D4=Dts[,4], 
+                          D5=Dts[,5], D6=Dts[,6], D7=Dts[,7], D8=Dts[,8])
+    
+    # LDAs
+    errores[1] <- mean(predict(lda(Clase ~ D1+D2+D3+D4, df_f), df_f_ts)$class != yy.test)
+    errores[2] <- mean(predict(lda(Clase ~ D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    errores[3] <- mean(predict(lda(Clase ~ D1+D2+D3+D4+D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    
+    # GAMs (Curvas, Derivadas, Unidas)
+    f_fijo_c <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"))
+    
+    f_fijo_d <- list(ClaseNum ~ s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+                     
+    f_fijo_u <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+
+    errores[4] <- mean(max.col(predict(gam(f_fijo_c, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[5] <- mean(max.col(predict(gam(f_fijo_d, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[6] <- mean(max.col(predict(gam(f_fijo_u, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  # ALPHA VARIABLE (t)
+  
+  av_c <- list(); av_d <- list()
+  try({
+    av_c <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    av_d <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Vtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, av_d[[g]])))
+    Vts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, av_d[[g]])))
+    
+    df_v <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                       V1=Vtr[,1], V2=Vtr[,2], V3=Vtr[,3], V4=Vtr[,4], 
+                       V5=Vtr[,5], V6=Vtr[,6], V7=Vtr[,7], V8=Vtr[,8])
+    df_v_ts <- data.frame(V1=Vts[,1], V2=Vts[,2], V3=Vts[,3], V4=Vts[,4], 
+                          V5=Vts[,5], V6=Vts[,6], V7=Vts[,7], V8=Vts[,8])
+    
+    # LDAs
+    errores[7] <- mean(predict(lda(Clase ~ V1+V2+V3+V4, df_v), df_v_ts)$class != yy.test)
+    errores[8] <- mean(predict(lda(Clase ~ V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    errores[9] <- mean(predict(lda(Clase ~ V1+V2+V3+V4+V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    
+    # GAMs (Curvas, Derivadas, Unidas)
+    f_var_c <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"))
+                    
+    f_var_d <- list(ClaseNum ~ s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+                    
+    f_var_u <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+
+    errores[10] <- mean(max.col(predict(gam(f_var_c, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[11] <- mean(max.col(predict(gam(f_var_d, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[12] <- mean(max.col(predict(gam(f_var_u, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  
+  # FMD
+  
+  try({
+    Ftr <- cbind(sapply(1:4, function(g) depth.FM(xx, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(xx.d1, grupos_d[[g]])$dep))
+    Fts <- cbind(sapply(1:4, function(g) depth.FM(x.test, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(x.test.d1, grupos_d[[g]])$dep))
+    
+    # ¡Añadimos ClaseNum aquí para que los GAM funcionen!
+    df_fmd <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                         F1=Ftr[,1], F2=Ftr[,2], F3=Ftr[,3], F4=Ftr[,4], 
+                         F5=Ftr[,5], F6=Ftr[,6], F7=Ftr[,7], F8=Ftr[,8])
+    df_fmd_ts <- data.frame(F1=Fts[,1], F2=Fts[,2], F3=Fts[,3], F4=Fts[,4], 
+                            F5=Fts[,5], F6=Fts[,6], F7=Fts[,7], F8=Fts[,8])
+    
+    # LDAs
+    errores[13] <- mean(predict(lda(Clase ~ F1+F2+F3+F4, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[14] <- mean(predict(lda(Clase ~ F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[15] <- mean(predict(lda(Clase ~ F1+F2+F3+F4+F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test) # Corregido a explícito
+    
+    # GAMs (Curvas, Derivadas, Unidas)
+    f_fmd_c <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"))
+                    
+    f_fmd_d <- list(ClaseNum ~ s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+                    
+    f_fmd_u <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+
+    errores[16] <- mean(max.col(predict(gam(f_fmd_c, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[17] <- mean(max.col(predict(gam(f_fmd_d, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[18] <- mean(max.col(predict(gam(f_fmd_u, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  
+  # RANDOM PROJECTIONS (RP)
+  
+  try({
+    Rtr <- cbind(sapply(1:4, function(g) depth.RP(xx, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.RP(xx.d1, grupos_d[[g]])$dep))
+    Rts <- cbind(sapply(1:4, function(g) depth.RP(x.test, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.RP(x.test.d1, grupos_d[[g]])$dep))
+    
+    # ¡Añadimos ClaseNum aquí también!
+    df_rp <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                        R1=Rtr[,1], R2=Rtr[,2], R3=Rtr[,3], R4=Rtr[,4], 
+                        R5=Rtr[,5], R6=Rtr[,6], R7=Rtr[,7], R8=Rtr[,8])
+    df_rp_ts <- data.frame(R1=Rts[,1], R2=Rts[,2], R3=Rts[,3], R4=Rts[,4], 
+                           R5=Rts[,5], R6=Rts[,6], R7=Rts[,7], R8=Rts[,8])
+    
+    # LDAs
+    errores[19] <- mean(predict(lda(Clase ~ R1+R2+R3+R4, df_rp), df_rp_ts)$class != yy.test)
+    errores[20] <- mean(predict(lda(Clase ~ R5+R6+R7+R8, df_rp), df_rp_ts)$class != yy.test)
+    errores[21] <- mean(predict(lda(Clase ~ R1+R2+R3+R4+R5+R6+R7+R8, df_rp), df_rp_ts)$class != yy.test) # Corregido a explícito
+    
+    # GAMs (Curvas, Derivadas, Unidas)
+    f_rp_c <- list(ClaseNum ~ s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"), 
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"), 
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"))
+                   
+    f_rp_d <- list(ClaseNum ~ s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"), 
+                   ~s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"), 
+                   ~s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"))
+                   
+    f_rp_u <- list(ClaseNum ~ s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"),
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"),
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"))
+
+    errores[22] <- mean(max.col(predict(gam(f_rp_c, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+    errores[23] <- mean(max.col(predict(gam(f_rp_d, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+    errores[24] <- mean(max.col(predict(gam(f_rp_u, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+  
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod4_Final.txt", append = TRUE)
+  
+  return(list(
+    errores = errores, 
+    alphas_fijos_c = af_c, # Alphas constantes curvas
+    alphas_fijos_d = af_d, # Alphas constantes derivadas
+    alphas_t_c = av_c,     # Alphas funcionales curvas
+    alphas_t_d = av_d      # Alphas funcionales derivadas
+  ))
+}
+stopCluster(cl)
+
+
+lista_solo_errores <- lapply(resultados_simulacion, function(x) x$errores)
+errores_matrix <- do.call(rbind, lista_solo_errores)
+
+nombres_mapeo <- c(
+  "LDA_Fijo_Curvas", "LDA_Fijo_Derivadas", "LDA_Fijo_Unidas", "GAM_Fijo_Curvas", "GAM_Fijo_Derivadas", "GAM_Fijo_Unidas",
+  "LDA_Var_Curvas",  "LDA_Var_Derivadas",  "LDA_Var_Unidas",  "GAM_Var_Curvas",  "GAM_Var_Derivadas",  "GAM_Var_Unidas",
+  "LDA_FMD_Curvas",  "LDA_FMD_Derivadas",  "LDA_FMD_Unidas",  "GAM_FMD_Curvas",  "GAM_FMD_Derivadas",  "GAM_FMD_Unidas",
+  "LDA_RP_Curvas",   "LDA_RP_Derivadas",   "LDA_RP_Unidas",   "GAM_RP_Curvas",   "GAM_RP_Derivadas",   "GAM_RP_Unidas"
+)
+
+colnames(errores_matrix) <- nombres_mapeo
+errores_pct <- errores_matrix * 100
+
+df_resultados <- data.frame(
+  Escenario = nombres_mapeo, 
+  Media_Error = round(colMeans(errores_pct, na.rm = TRUE), 2),
+  SD = round(apply(errores_pct, 2, sd, na.rm = TRUE), 2)
+)
+
+print(df_resultados)
+```
+
+```{r}
+
+par(mfrow = c(2, 4), mar = c(4, 4, 3, 1)) 
+
+graficar_alpha <- function(tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados_simulacion, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados_simulacion, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+  
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot(1, type="n", axes=F, xlab="", ylab="", main=titulo)
+    text(1, 1, "Sin datos\n(Revisar return)", cex=0.8)
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  
+  plot(NULL, xlim = c(1, ncol(matriz)), ylim = c(0.5, 8),
+       main = titulo, xlab = "t", ylab = expression(alpha(t)))
+  
+  
+  for(i in 1:nrow(matriz)) {
+    lines(matriz[i, ], col = rgb(0, 0, 1, alpha = 0.05), lwd = 0.5)
+  }
+  
+  
+  lines(promedio, col = "red", lwd = 2.5)
+  
+  if(g_idx == 4) {
+    legend("topright", legend = c("Simulada", "Promedio"),
+           col = c("blue", "red"), lwd = c(1, 2.5), bty = "n", cex = 0.6)
+  }
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) graficar_alpha("c", g, paste("Curva - Grupo", g))
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) graficar_alpha("d", g, paste("Derivada - Grupo", g))
+
+par(mfrow = c(1, 1)) 
+
+##
+
+par(mfrow = c(2, 4), mar = c(4, 4, 3, 1))
+
+graficar_boxplot_alpha <- function(tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados_simulacion, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados_simulacion, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot.new(); text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  
+  boxplot(as.data.frame(matriz), 
+          main = titulo,
+          xlab = "t",
+          ylab = "Valor Alpha",
+          col = "lightblue",    
+          border = "blue",      
+          outline = FALSE,      
+          las = 1,              
+          names = NA)           
+  
+
+  grid_points <- 1:ncol(matriz)
+  ticks <- seq(1, ncol(matriz), by = 5)
+  axis(1, at = ticks, labels = ticks)
+  
+
+  lines(promedio, col = "red", lwd = 2)
+}
+
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_boxplot_alpha("c", g, paste("Alpha(t) - Curvas: Grupo", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_boxplot_alpha("d", g, paste("Alpha(t) - Derivadas: Grupo", g))
+}
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+
+par(mfrow = c(2, 4), mar = c(4, 5, 3, 1)) 
+
+graficar_frecuencia_alpha <- function(tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados_simulacion, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados_simulacion, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) == 0) {
+    plot.new()
+    text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+
+  
+  frecuencias <- table(factor(valores, levels = seq(0.5, 8, by = 0.5)))
+  
+  
+  bp <- barplot(frecuencias, 
+                main = titulo,
+                xlab = expression(paste("Valor de ", alpha)),
+                ylab = "Número de Simulaciones",
+                col = "#4682B4", 
+                border = "white",
+                las = 1,
+                cex.names = 0.8)
+}
+
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_frecuencia_alpha("c", g, paste("Frecuencia Curva ", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_frecuencia_alpha("d", g, paste("Frecuencia Derivada ", g))
+}
+
+
+par(mfrow = c(1, 1))
+
+
+par(mfrow = c(2, 4), mar = c(4, 5, 3, 1)) 
+
+graficar_densidad_alpha <- function(tipo, g_idx, titulo) {
+  
+
+  if(tipo == "c") {
+    valores <- sapply(resultados_simulacion, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados_simulacion, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 8))
+
+
+  lines(density(valores, na.rm = TRUE), 
+        col = "red", 
+        lwd = 2)
+}
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_densidad_alpha("c", g, paste("Densidad Curva ", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+
+for(g in 1:4) {
+  graficar_densidad_alpha("d", g, paste("Densidad Derivada ", g))
+}
+
+par(mfrow = c(1, 1))
+```
+
+### Modelo 1 grid_alpha hasta 16
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, grid_alpha){
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  
+  n_new <- nrow(data_new)
+  d <- ncol(data_ref) 
+  
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  
+
+  if (is.vector(base_matriz)) {
+    base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  }
+  
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = grid_alpha, FUN = "^")
+  
+  POIFD <- apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d)
+  
+  if(!is.null(rownames(data_new))){
+    names(POIFD) <- rownames(data_new)
+  }else{
+    names(POIFD) <- 1:n_new
+  }
+  
+  return(POIFD)
+}
+
+
+buscar_alpha_t_optimo <- function(data_ref, data_contraste, grid_alpha) {
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_contraste, "fdata")) data_contraste <- data_contraste$data
+  
+  d <- ncol(data_ref)
+  mejor_alpha_t <- numeric(d)
+  
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_contraste <- 2 * abs(1/2 - F_ref(data_contraste[, j]))
+    
+    max_diferencia <- -Inf
+    mejor_a <- grid_alpha[1]
+    
+    for (a in grid_alpha) {
+      prof_ref_a <- 1 - (base_ref^a)
+      prof_contraste_a <- 1 - (base_contraste^a)
+      diferencia <- mean(prof_ref_a) - mean(prof_contraste_a)
+      
+      if (diferencia > max_diferencia) {
+        max_diferencia <- diferencia
+        mejor_a <- a
+      }
+    }
+    mejor_alpha_t[j] <- mejor_a
+  }
+  return(mejor_alpha_t)
+}
+
+#if (file.exists("progreso_TFG_Mod1_Original.txt")) file.remove("progreso_TFG_Mod1_Original.txt")
+
+num_cores <- detectCores() - 1 
+cl_m1 <- makeCluster(num_cores)
+clusterExport(cl_m1, c("datos_modelo1", "depth.alpha", "depth.FM", "depth.RP", "POIFD_clasificacion", "buscar_alpha_t_optimo"))
+registerDoParallel(cl_m1)
+
+hora_inicio_m1 <- Sys.time()
+cat("Iniciando Experimento Modelo 1 (Alphas Integrados) a las:", format(hora_inicio_m1, "%H:%M:%S"), "\n")
+
+resultados_simulacion_m1 <- foreach(run = 1:num_runs, 
+                                 .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+                                   
+  datos <- datos_modelo1[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  xx_c1 <- xx[yy==1]; xx_c2 <- xx[yy==2]
+  xxd1_c1 <- xx.d1[yy==1]; xxd1_c2 <- xx.d1[yy==2]
+  
+  errores_iteracion <- rep(NA, 28)
+  
+  alphas_grid <- c(seq(0.5, 8, by = 0.5), 9:16)
+  n_alphas <- length(alphas_grid)
+  
+  list_D1_c <- list(); list_D2_c <- list()
+  list_D3_d <- list(); list_D4_d <- list()
+  
+  for (i in 1:n_alphas) {
+    a <- alphas_grid[i]
+    list_D1_c[[i]] <- depth.alpha(xx, xx_c1, mi_alpha = a)$dep
+    list_D2_c[[i]] <- depth.alpha(xx, xx_c2, mi_alpha = a)$dep
+    list_D3_d[[i]] <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = a)$dep
+    list_D4_d[[i]] <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = a)$dep
+  }
+  
+  best_err_c <- Inf; best_i_c <- 1; best_j_c <- 1
+  best_err_d <- Inf; best_i_d <- 1; best_j_d <- 1
+  
+  for (i in 1:n_alphas) {     
+    for (j in 1:n_alphas) {   
+      df_tmp_c <- data.frame(Clase = yy, D1 = list_D1_c[[i]], D2 = list_D2_c[[j]])
+      err_c <- mean(lda(Clase ~ D1+D2, data = df_tmp_c, CV = TRUE)$class != yy)
+      if (err_c < best_err_c) { best_err_c <- err_c; best_i_c <- i; best_j_c <- j }
+      
+      df_tmp_d <- data.frame(Clase = yy, D3 = list_D3_d[[i]], D4 = list_D4_d[[j]])
+      err_d <- mean(lda(Clase ~ D3+D4, data = df_tmp_d, CV = TRUE)$class != yy)
+      if (err_d < best_err_d) { best_err_d <- err_d; best_i_d <- i; best_j_d <- j }
+    }
+  }
+  
+  best_alpha_c1 <- alphas_grid[best_i_c]; best_alpha_c2 <- alphas_grid[best_j_c]
+  best_alpha_d1 <- alphas_grid[best_i_d]; best_alpha_d2 <- alphas_grid[best_j_d]
+  
+  errores_iteracion[25] <- best_alpha_c1
+  errores_iteracion[26] <- best_alpha_c2
+  errores_iteracion[27] <- best_alpha_d1
+  errores_iteracion[28] <- best_alpha_d2
+  
+  try({
+    D1_tr_lda <- depth.alpha(xx, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_tr_lda <- depth.alpha(xx, xx_c2, mi_alpha = best_alpha_c2)$dep
+    D1_ts_lda <- depth.alpha(x.test, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_ts_lda <- depth.alpha(x.test, xx_c2, mi_alpha = best_alpha_c2)$dep
+    
+    D3_tr <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_tr <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    D3_ts <- depth.alpha(x.test.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_ts <- depth.alpha(x.test.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    
+    df_tr_lda <- data.frame(Clase = yy, D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_lda <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_lda_c <- lda(Clase ~ D1+D2, data = df_tr_lda)
+    mod_lda_d <- lda(Clase ~ D3+D4, data = df_tr_lda)
+    mod_lda_u <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda)
+    
+    errores_iteracion[1] <- mean(predict(mod_lda_c, df_ts_lda)$class != yy.test)
+    errores_iteracion[2] <- mean(predict(mod_lda_d, df_ts_lda)$class != yy.test)
+    errores_iteracion[3] <- mean(predict(mod_lda_u, df_ts_lda)$class != yy.test)
+    
+    df_tr_gam <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_gam <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_gam_c <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_d <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_u <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[4] <- mean(ifelse(predict(mod_gam_c, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[5] <- mean(ifelse(predict(mod_gam_d, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[6] <- mean(ifelse(predict(mod_gam_u, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  alpha_t_c1 <- buscar_alpha_t_optimo(xx_c1, xx_c2, alphas_grid)
+  alpha_t_c2 <- buscar_alpha_t_optimo(xx_c2, xx_c1, alphas_grid)
+  alpha_t_d1 <- buscar_alpha_t_optimo(xxd1_c1, xxd1_c2, alphas_grid)
+  alpha_t_d2 <- buscar_alpha_t_optimo(xxd1_c2, xxd1_c1, alphas_grid)
+  
+  try({
+    D1_tr_pt <- POIFD_clasificacion(xx_c1, xx, alpha_t_c1)
+    D2_tr_pt <- POIFD_clasificacion(xx_c2, xx, alpha_t_c2)
+    D1_ts_pt <- POIFD_clasificacion(xx_c1, x.test, alpha_t_c1)
+    D2_ts_pt <- POIFD_clasificacion(xx_c2, x.test, alpha_t_c2)
+    
+    D3_tr_pt <- POIFD_clasificacion(xxd1_c1, xx.d1, alpha_t_d1)
+    D4_tr_pt <- POIFD_clasificacion(xxd1_c2, xx.d1, alpha_t_d2)
+    D3_ts_pt <- POIFD_clasificacion(xxd1_c1, x.test.d1, alpha_t_d1)
+    D4_ts_pt <- POIFD_clasificacion(xxd1_c2, x.test.d1, alpha_t_d2)
+    
+    df_tr_lda_pt <- data.frame(Clase = yy, D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_lda_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_lda_c_pt <- lda(Clase ~ D1+D2, data = df_tr_lda_pt)
+    mod_lda_d_pt <- lda(Clase ~ D3+D4, data = df_tr_lda_pt)
+    mod_lda_u_pt <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda_pt)
+    
+    errores_iteracion[19] <- mean(predict(mod_lda_c_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[20] <- mean(predict(mod_lda_d_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[21] <- mean(predict(mod_lda_u_pt, df_ts_lda_pt)$class != yy.test)
+    
+    df_tr_gam_pt <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_gam_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_gam_c_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_d_pt <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_u_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[22] <- mean(ifelse(predict(mod_gam_c_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[23] <- mean(ifelse(predict(mod_gam_d_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[24] <- mean(ifelse(predict(mod_gam_u_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  FMD_calculada <- tryCatch({
+    F1_tr <- depth.FM(xx, xx_c1)$dep; F2_tr <- depth.FM(xx, xx_c2)$dep
+    F1_ts <- depth.FM(x.test, xx_c1)$dep; F2_ts <- depth.FM(x.test, xx_c2)$dep
+    F3_tr <- depth.FM(xx.d1, xxd1_c1)$dep; F4_tr <- depth.FM(xx.d1, xxd1_c2)$dep
+    F3_ts <- depth.FM(x.test.d1, xxd1_c1)$dep; F4_ts <- depth.FM(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, F1=F1_tr, F2=F2_tr, F3=F3_tr, F4=F4_tr),
+         ts = data.frame(F1=F1_ts, F2=F2_ts, F3=F3_ts, F4=F4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(FMD_calculada)) {
+    try({
+      df_tr_FMD <- FMD_calculada$tr; df_ts_FMD <- FMD_calculada$ts
+      mod_lda_c <- lda(Clase ~ F1+F2, data = df_tr_FMD)
+      mod_lda_d <- lda(Clase ~ F3+F4, data = df_tr_FMD)
+      mod_lda_u <- lda(Clase ~ F1+F2+F3+F4, data = df_tr_FMD)
+      errores_iteracion[7] <- mean(predict(mod_lda_c, df_ts_FMD)$class != yy.test)
+      errores_iteracion[8] <- mean(predict(mod_lda_d, df_ts_FMD)$class != yy.test)
+      errores_iteracion[9] <- mean(predict(mod_lda_u, df_ts_FMD)$class != yy.test)
+      df_tr_FMD$ClaseNum <- ifelse(df_tr_FMD$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts")+s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[10] <- mean(ifelse(predict(mod_gam_c, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[11] <- mean(ifelse(predict(mod_gam_d, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[12] <- mean(ifelse(predict(mod_gam_u, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+  RP_calculada <- tryCatch({
+    R1_tr <- depth.RP(xx, xx_c1)$dep; R2_tr <- depth.RP(xx, xx_c2)$dep
+    R1_ts <- depth.RP(x.test, xx_c1)$dep; R2_ts <- depth.RP(x.test, xx_c2)$dep
+    R3_tr <- depth.RP(xx.d1, xxd1_c1)$dep; R4_tr <- depth.RP(xx.d1, xxd1_c2)$dep
+    R3_ts <- depth.RP(x.test.d1, xxd1_c1)$dep; R4_ts <- depth.RP(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, R1=R1_tr, R2=R2_tr, R3=R3_tr, R4=R4_tr),
+         ts = data.frame(R1=R1_ts, R2=R2_ts, R3=R3_ts, R4=R4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(RP_calculada)) {
+    try({
+      df_tr_RP <- RP_calculada$tr; df_ts_RP <- RP_calculada$ts
+      mod_lda_c <- lda(Clase ~ R1+R2, data = df_tr_RP)
+      mod_lda_d <- lda(Clase ~ R3+R4, data = df_tr_RP)
+      mod_lda_u <- lda(Clase ~ R1+R2+R3+R4, data = df_tr_RP)
+      errores_iteracion[13] <- mean(predict(mod_lda_c, df_ts_RP)$class != yy.test)
+      errores_iteracion[14] <- mean(predict(mod_lda_d, df_ts_RP)$class != yy.test)
+      errores_iteracion[15] <- mean(predict(mod_lda_u, df_ts_RP)$class != yy.test)
+      df_tr_RP$ClaseNum <- ifelse(df_tr_RP$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts")+s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[16] <- mean(ifelse(predict(mod_gam_c, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[17] <- mean(ifelse(predict(mod_gam_d, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[18] <- mean(ifelse(predict(mod_gam_u, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod1_Original.txt", append = TRUE)
+  
+  list(errores = errores_iteracion, 
+       alphas_t = list(c1 = alpha_t_c1, c2 = alpha_t_c2, d1 = alpha_t_d1, d2 = alpha_t_d2))
+}
+stopCluster(cl_m1)
+
+hora_fin_m1 <- Sys.time()
+tiempo_total_m1 <- difftime(hora_fin_m1, hora_inicio_m1, units = "mins")
+
+errores_matrix_m1 <- do.call(rbind, lapply(resultados_simulacion_m1, function(x) x$errores))
+lista_funciones_alpha_t_m1 <- lapply(resultados_simulacion_m1, function(x) x$alphas_t)
+
+nombres_columnas_m1 <- c(
+  "LDA_Alpha_Const_Curvas", "LDA_Alpha_Const_Deriv", "LDA_Alpha_Const_Unidas",
+  "GAM_Alpha_Const_Curvas", "GAM_Alpha_Const_Deriv", "GAM_Alpha_Const_Unidas",
+  "LDA_FMD_Curvas",         "LDA_FMD_Derivadas",     "LDA_FMD_Unidas",
+  "GAM_FMD_Curvas",         "GAM_FMD_Derivadas",     "GAM_FMD_Unidas",
+  "LDA_RP_Curvas",          "LDA_RP_Derivadas",      "LDA_RP_Unidas",
+  "GAM_RP_Curvas",          "GAM_RP_Derivadas",      "GAM_RP_Unidas",
+  "LDA_Alpha_Punt_Curvas",  "LDA_Alpha_Punt_Deriv",  "LDA_Alpha_Punt_Unidas",
+  "GAM_Alpha_Punt_Curvas",  "GAM_Alpha_Punt_Deriv",  "GAM_Alpha_Punt_Unidas",
+  "Alpha_Opt_Const_C1",     "Alpha_Opt_Const_C2",    "Alpha_Opt_Const_D1",    "Alpha_Opt_Const_D2"
+)
+
+colnames(errores_matrix_m1) <- nombres_columnas_m1
+
+errores_pct_m1 <- errores_matrix_m1
+errores_pct_m1[, c(1:24)] <- errores_pct_m1[, c(1:24)] * 100
+
+medias_m1 <- colMeans(errores_pct_m1, na.rm = TRUE)
+desviaciones_m1 <- apply(errores_pct_m1, 2, sd, na.rm = TRUE)
+
+df_resultados_m1 <- data.frame(
+  Escenario = nombres_columnas_m1,
+  Media_Error_Pct = round(medias_m1, 2),
+  SD_Pct = round(desviaciones_m1, 2)
+)
+
+
+cat(" MODELO 1\n")
+cat("Tiempo total de ejecucion:", round(as.numeric(tiempo_total_m1), 2), "minutos.\n\n")
+
+print(df_resultados_m1)
+
+
+saveRDS(df_resultados_m1, "df_resultados_m1.rds")
+saveRDS(errores_matrix_m1, "errores_matrix_m1.rds")
+saveRDS(lista_funciones_alpha_t_m1, "lista_funciones_alpha_t_m1.rds")
+```
+
+```{r}
+mat_c1_m1 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1, function(x) x$c1))
+mat_c2_m1 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1, function(x) x$c2))
+mat_d1_m1 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1, function(x) x$d1))
+mat_d2_m1 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1, function(x) x$d2))
+
+par(mfrow = c(2, 2))
+
+plot_nube_alpha <- function(matriz_datos, titulo) {
+  matplot(matriz_datos, 
+          type = "l", lty = 1, 
+          col = rgb(0, 0, 1, alpha = 0.05), 
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo,
+          xlim = c(0, 51),    
+          ylim = c(0, 16),    
+          xaxt = "n",         
+          yaxt = "n")        
+  
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+  
+  axis(1, at = seq(0, 51, by = 3)) 
+  axis(2, at = seq(0, 16, by = 1), las = 1)
+}
+
+plot_nube_alpha(mat_c1_m1, "Alpha(t) - Curvas Originales (G1)")
+plot_nube_alpha(mat_c2_m1, "Alpha(t) - Curvas Originales (G2)")
+plot_nube_alpha(mat_d1_m1, "Alpha(t) - Derivadas (G1)")
+plot_nube_alpha(mat_d2_m1, "Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+par(mfrow = c(2, 2))
+
+plot_box_alpha <- function(matriz_datos, titulo) {
+  boxplot(t(matriz_datos), 
+          outline = FALSE, 
+          col = "lightblue", border = "blue",
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo,
+          xlim = c(0, 51),    
+          ylim = c(0, 16),    
+          xaxt = "n",         
+          yaxt = "n")
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+  axis(1, at = seq(0, 51, by = 3)) 
+  axis(2, at = seq(0, 16, by = 1), las = 1)
+}
+
+plot_box_alpha(mat_c1_m1, "Boxplot Alpha(t) - Curvas (G1)")
+plot_box_alpha(mat_c2_m1, "Boxplot Alpha(t) - Curvas (G2)")
+plot_box_alpha(mat_d1_m1, "Boxplot Alpha(t) - Derivadas (G1)")
+plot_box_alpha(mat_d2_m1, "Boxplot Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+graficar_frecuencia_alpha_constante <- function(matriz_errores, columna_nombre, titulo) {
+  valores <- matriz_errores[, columna_nombre]
+  valores <- valores[!is.na(valores)]
+  
+  frecuencias <- table(factor(valores, levels =c(seq(0.5, 8, by = 0.5), 9:16)))
+  
+  barplot(frecuencias, main = titulo, xlab = expression(paste("Valor de ", alpha)),
+          ylab = "Frecuencia Total", col = "#4682B4", border = "white", las = 1)
+}
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_C1", "Frecuencia Curva Grupo 1")
+graficar_frecuencia_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_C2", "Frecuencia Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_D1", "Frecuencia Derivada Grupo 1")
+graficar_frecuencia_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_D2", "Frecuencia Derivada Grupo 2")
+
+
+graficar_densidad_alpha_constante <- function(matriz_errores, columna_nombre, titulo) {
+  
+  valores <- matriz_errores[, columna_nombre]
+  valores <- as.numeric(valores[!is.na(valores)])
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 16),
+       ylim = c(0, 0.2))
+
+  lines(density(valores, na.rm = TRUE), 
+        col = "red", 
+        lwd = 2)
+}
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_C1", "Densidad Curva Grupo 1")
+graficar_densidad_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_C2", "Densidad Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_D1", "Densidad Derivada Grupo 1")
+graficar_densidad_alpha_constante(errores_matrix_m1, "Alpha_Opt_Const_D2", "Densidad Derivada Grupo 2")
+
+par(mfrow = c(1, 1))
+```
+
+### Modelo 2 grid_alpha hasta 16
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, alpha_input){
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  n_new <- nrow(data_new); d <- ncol(data_ref) 
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  if (is.vector(base_matriz)) base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = alpha_input, FUN = "^")
+  return(apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d))
+}
+
+buscar_alpha_FIJO_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  dists <- sapply(grid_alpha, function(a) {
+    p_ref <- POIFD_clasificacion(data_ref, data_ref, a)
+    p_otros <- POIFD_clasificacion(data_ref, data_otros, a)
+    mean(p_ref) - mean(p_otros)
+  })
+  return(grid_alpha[which.max(dists)])
+}
+
+buscar_alpha_T_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  d <- ncol(data_ref); mejor_alpha_t <- numeric(d)
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_otros <- 2 * abs(1/2 - F_ref(data_otros[, j]))
+    v_dist <- sapply(grid_alpha, function(a) mean(1 - base_ref^a) - mean(1 - base_otros^a))
+    mejor_alpha_t[j] <- grid_alpha[which.max(v_dist)]
+  }
+  return(mejor_alpha_t)
+}
+
+
+#if (file.exists("progreso_TFG_Mod4_Final.txt")) file.remove("progreso_TFG_Mod4_Final.txt")
+cl_m2 <- makeCluster(detectCores() - 1)
+clusterExport(cl_m2, c("datos_modelo4", "depth.alpha", "depth.FM", "depth.RP", 
+                    "POIFD_clasificacion", "buscar_alpha_FIJO_optimo", "buscar_alpha_T_optimo"))
+registerDoParallel(cl_m2)
+
+
+resultados_simulacion_m2 <- foreach(run = 1:num_runs, .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+  
+  datos <- datos_modelo4[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  grupos <- lapply(1:4, function(g) xx[yy == g])
+  grupos_d <- lapply(1:4, function(g) xx.d1[yy == g])
+  alphas_grid <- c(seq(0.5, 8, by = 0.5), 9:16)
+  
+  errores <- rep(NA, 24) 
+  af_c <- rep(NA, 4); af_d <- rep(NA, 4)
+
+  try({
+    af_c <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    af_d <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Dtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, af_d[g])))
+    Dts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, af_d[g])))
+    
+    df_f <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1, 
+                       D1=Dtr[,1], D2=Dtr[,2], D3=Dtr[,3], D4=Dtr[,4], 
+                       D5=Dtr[,5], D6=Dtr[,6], D7=Dtr[,7], D8=Dtr[,8])
+    df_f_ts <- data.frame(D1=Dts[,1], D2=Dts[,2], D3=Dts[,3], D4=Dts[,4], 
+                          D5=Dts[,5], D6=Dts[,6], D7=Dts[,7], D8=Dts[,8])
+    
+    errores[1] <- mean(predict(lda(Clase ~ D1+D2+D3+D4, df_f), df_f_ts)$class != yy.test)
+    errores[2] <- mean(predict(lda(Clase ~ D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    errores[3] <- mean(predict(lda(Clase ~ D1+D2+D3+D4+D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    
+    f_fijo_c <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"))
+    
+    f_fijo_d <- list(ClaseNum ~ s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+                     
+    f_fijo_u <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+
+    errores[4] <- mean(max.col(predict(gam(f_fijo_c, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[5] <- mean(max.col(predict(gam(f_fijo_d, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[6] <- mean(max.col(predict(gam(f_fijo_u, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  av_c <- list(); av_d <- list()
+  try({
+    av_c <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    av_d <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Vtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, av_d[[g]])))
+    Vts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, av_d[[g]])))
+    
+    df_v <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                       V1=Vtr[,1], V2=Vtr[,2], V3=Vtr[,3], V4=Vtr[,4], 
+                       V5=Vtr[,5], V6=Vtr[,6], V7=Vtr[,7], V8=Vtr[,8])
+    df_v_ts <- data.frame(V1=Vts[,1], V2=Vts[,2], V3=Vts[,3], V4=Vts[,4], 
+                          V5=Vts[,5], V6=Vts[,6], V7=Vts[,7], V8=Vts[,8])
+    
+    errores[7] <- mean(predict(lda(Clase ~ V1+V2+V3+V4, df_v), df_v_ts)$class != yy.test)
+    errores[8] <- mean(predict(lda(Clase ~ V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    errores[9] <- mean(predict(lda(Clase ~ V1+V2+V3+V4+V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    
+    f_var_c <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"))
+                    
+    f_var_d <- list(ClaseNum ~ s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+                    
+    f_var_u <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+
+    errores[10] <- mean(max.col(predict(gam(f_var_c, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[11] <- mean(max.col(predict(gam(f_var_d, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[12] <- mean(max.col(predict(gam(f_var_u, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  try({
+    Ftr <- cbind(sapply(1:4, function(g) depth.FM(xx, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(xx.d1, grupos_d[[g]])$dep))
+    Fts <- cbind(sapply(1:4, function(g) depth.FM(x.test, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(x.test.d1, grupos_d[[g]])$dep))
+    
+    df_fmd <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                         F1=Ftr[,1], F2=Ftr[,2], F3=Ftr[,3], F4=Ftr[,4], 
+                         F5=Ftr[,5], F6=Ftr[,6], F7=Ftr[,7], F8=Ftr[,8])
+    df_fmd_ts <- data.frame(F1=Fts[,1], F2=Fts[,2], F3=Fts[,3], F4=Fts[,4], 
+                            F5=Fts[,5], F6=Fts[,6], F7=Fts[,7], F8=Fts[,8])
+    
+    errores[13] <- mean(predict(lda(Clase ~ F1+F2+F3+F4, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[14] <- mean(predict(lda(Clase ~ F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[15] <- mean(predict(lda(Clase ~ F1+F2+F3+F4+F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test) 
+    
+    f_fmd_c <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"))
+                    
+    f_fmd_d <- list(ClaseNum ~ s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+                    
+    f_fmd_u <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+
+    errores[16] <- mean(max.col(predict(gam(f_fmd_c, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[17] <- mean(max.col(predict(gam(f_fmd_d, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[18] <- mean(max.col(predict(gam(f_fmd_u, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  try({
+    Rtr <- cbind(sapply(1:4, function(g) depth.RP(xx, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.RP(xx.d1, grupos_d[[g]])$dep))
+    Rts <- cbind(sapply(1:4, function(g) depth.RP(x.test, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.RP(x.test.d1, grupos_d[[g]])$dep))
+    
+    df_rp <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                        R1=Rtr[,1], R2=Rtr[,2], R3=Rtr[,3], R4=Rtr[,4], 
+                        R5=Rtr[,5], R6=Rtr[,6], R7=Rtr[,7], R8=Rtr[,8])
+    df_rp_ts <- data.frame(R1=Rts[,1], R2=Rts[,2], R3=Rts[,3], R4=Rts[,4], 
+                           R5=Rts[,5], R6=Rts[,6], R7=Rts[,7], R8=Rts[,8])
+    
+    errores[19] <- mean(predict(lda(Clase ~ R1+R2+R3+R4, df_rp), df_rp_ts)$class != yy.test)
+    errores[20] <- mean(predict(lda(Clase ~ R5+R6+R7+R8, df_rp), df_rp_ts)$class != yy.test)
+    errores[21] <- mean(predict(lda(Clase ~ R1+R2+R3+R4+R5+R6+R7+R8, df_rp), df_rp_ts)$class != yy.test) 
+    
+    f_rp_c <- list(ClaseNum ~ s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"), 
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"), 
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts"))
+                   
+    f_rp_d <- list(ClaseNum ~ s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"), 
+                   ~s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"), 
+                   ~s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"))
+                   
+    f_rp_u <- list(ClaseNum ~ s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"),
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"),
+                   ~s(R1,k=3,bs="ts")+s(R2,k=3,bs="ts")+s(R3,k=3,bs="ts")+s(R4,k=3,bs="ts")+s(R5,k=3,bs="ts")+s(R6,k=3,bs="ts")+s(R7,k=3,bs="ts")+s(R8,k=3,bs="ts"))
+
+    errores[22] <- mean(max.col(predict(gam(f_rp_c, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+    errores[23] <- mean(max.col(predict(gam(f_rp_d, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+    errores[24] <- mean(max.col(predict(gam(f_rp_u, data=df_rp, family=multinom(K=3), method="REML", select=TRUE), df_rp_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+  
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod4_Final.txt", append = TRUE)
+  
+  return(list(
+    errores = errores, 
+    alphas_fijos_c = af_c, 
+    alphas_fijos_d = af_d, 
+    alphas_t_c = av_c,     
+    alphas_t_d = av_d      
+  ))
+}
+stopCluster(cl_m2)
+
+
+lista_solo_errores_m2 <- lapply(resultados_simulacion_m2, function(x) x$errores)
+errores_matrix_m2 <- do.call(rbind, lista_solo_errores_m2)
+
+nombres_mapeo_m2 <- c(
+  "LDA_Fijo_Curvas", "LDA_Fijo_Derivadas", "LDA_Fijo_Unidas", "GAM_Fijo_Curvas", "GAM_Fijo_Derivadas", "GAM_Fijo_Unidas",
+  "LDA_Var_Curvas",  "LDA_Var_Derivadas",  "LDA_Var_Unidas",  "GAM_Var_Curvas",  "GAM_Var_Derivadas",  "GAM_Var_Unidas",
+  "LDA_FMD_Curvas",  "LDA_FMD_Derivadas",  "LDA_FMD_Unidas",  "GAM_FMD_Curvas",  "GAM_FMD_Derivadas",  "GAM_FMD_Unidas",
+  "LDA_RP_Curvas",   "LDA_RP_Derivadas",   "LDA_RP_Unidas",   "GAM_RP_Curvas",   "GAM_RP_Derivadas",   "GAM_RP_Unidas"
+)
+
+colnames(errores_matrix_m2) <- nombres_mapeo_m2
+errores_pct_m2 <- errores_matrix_m2 * 100
+
+df_resultados_m2 <- data.frame(
+  Escenario = nombres_mapeo_m2, 
+  Media_Error = round(colMeans(errores_pct_m2, na.rm = TRUE), 2),
+  SD = round(apply(errores_pct_m2, 2, sd, na.rm = TRUE), 2)
+)
+
+print(df_resultados_m2)
+
+
+saveRDS(df_resultados_m2, "df_resultados_m2.rds")
+saveRDS(errores_matrix_m2, "errores_matrix_m2.rds")
+saveRDS(resultados_simulacion_m2, "resultados_simulacion_m2.rds")
+```
+
+```{r}
+graficar_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot(1, type="n", axes=F, xlab="", ylab="", main=titulo)
+    text(1, 1, "Sin datos\n(Revisar return)", cex=0.8)
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  plot(NULL, xlim = c(0, 51), ylim = c(0.5, 16),
+       main = titulo, xlab = "t", ylab = expression(alpha(t)),
+       xaxt = "n", yaxt = "n")
+  
+  for(i in 1:nrow(matriz)) {
+    lines(matriz[i, ], col = rgb(0, 0, 1, alpha = 0.05), lwd = 0.5)
+  }
+  
+  lines(promedio, col = "red", lwd = 2.5)
+  
+  axis(1, at = seq(0, 51, by = 3))
+  axis(2, at = seq(0, 16, by = 1), las = 1)
+  
+  if(g_idx == 4) {
+    legend("topright", legend = c("Simulada", "Promedio"),
+           col = c("blue", "red"), lwd = c(1, 2.5), bty = "n", cex = 0.6)
+  }
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) graficar_alpha(resultados_simulacion_m2, "c", g, paste("Curva - Grupo", g))
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) graficar_alpha(resultados_simulacion_m2, "d", g, paste("Derivada - Grupo", g))
+
+par(mfrow = c(1, 1)) 
+
+##
+
+graficar_boxplot_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot.new(); text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  boxplot(as.data.frame(matriz), 
+          main = titulo,
+          xlab = "t",
+          ylab = "Valor Alpha",
+          col = "lightblue",    
+          border = "blue",      
+          outline = FALSE,      
+          las = 1,              
+          names = NA,
+          xlim = c(0, 51),    
+          ylim = c(0, 16),    
+          xaxt = "n",         
+          yaxt = "n")           
+  
+  
+  lines(promedio, col = "red", lwd = 2)
+  
+  axis(1, at = seq(1, ncol(matriz), by = 10))
+  axis(2, at = seq(0, 16, by = 2), las = 1)
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_boxplot_alpha(resultados_simulacion_m2, "c", g, paste("Alpha(t) - Curvas: Grupo", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_boxplot_alpha(resultados_simulacion_m2, "d", g, paste("Alpha(t) - Derivadas: Grupo", g))
+}
+
+par(mfrow = c(1, 1))
+```
+
+```{r}
+graficar_frecuencia_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) == 0) {
+    plot.new()
+    text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+
+  frecuencias <- table(factor(valores, levels = c(seq(0.5, 8, by = 0.5), 9:16)))
+  
+  bp <- barplot(frecuencias, 
+                main = titulo,
+                xlab = expression(paste("Valor de ", alpha)),
+                ylab = "Número de Simulaciones",
+                col = "#4682B4", 
+                border = "white",
+                las = 1,
+                cex.names = 0.8)
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_frecuencia_alpha(resultados_simulacion_m2, "c", g, paste("Frecuencia Curva ", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_frecuencia_alpha(resultados_simulacion_m2, "d", g, paste("Frecuencia Derivada ", g))
+}
+
+par(mfrow = c(1, 1))
+
+
+graficar_densidad_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 16),
+       ylim = c(0, 1))
+
+  lines(density(valores, na.rm = TRUE, adjust = 1.5), 
+        col = "red", 
+        lwd = 2)
+}
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_densidad_alpha(resultados_simulacion_m2, "c", g, paste("Densidad Curva ", g))
+}
+
+
+graficar_densidad_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 16),
+       ylim = c(0, 2.2))
+
+  lines(density(valores, na.rm = TRUE, adjust = 1.5), 
+        col = "red", 
+        lwd = 2)
+}
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_densidad_alpha(resultados_simulacion_m2, "d", g, paste("Densidad Derivada ", g))
+}
+
+par(mfrow = c(1, 1))
+```
+
+Para FMD y con otra forma de elegir el valor optimo de alpha
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, alpha_input){
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  n_new <- nrow(data_new); d <- ncol(data_ref) 
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  if (is.vector(base_matriz)) base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = alpha_input, FUN = "^")
+  return(apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d))
+}
+
+buscar_alpha_FIJO_optimo <- function(data_ref, data_otros, grid_alpha, metodo = "lda") {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  
+  y <- factor(c(rep(1, nrow(data_ref)), rep(0, nrow(data_otros))))
+  
+  errores <- sapply(grid_alpha, function(a) {
+    p_ref <- POIFD_clasificacion(data_ref, data_ref, a)
+    p_otros <- POIFD_clasificacion(data_ref, data_otros, a)
+    
+    df_temp <- data.frame(Depth = c(p_ref, p_otros), Clase = y)
+    
+    if (metodo == "lda") {
+      modelo <- MASS::lda(Clase ~ Depth, data = df_temp)
+      preds <- predict(modelo, df_temp)$class
+    } else if (metodo == "gam") {
+      modelo <- mgcv::gam(Clase ~ s(Depth, k=3, bs="ts"), data = df_temp, family = binomial)
+      preds <- ifelse(predict(modelo, type = "response") > 0.5, 1, 0)
+    }
+
+    return(mean(preds != df_temp$Clase))
+  })
+
+  return(grid_alpha[which.min(errores)])
+}
+
+buscar_alpha_T_optimo <- function(data_ref, data_otros, grid_alpha, metodo = "lda") {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  
+  d <- ncol(data_ref)
+  mejor_alpha_t <- numeric(d)
+  
+  y <- factor(c(rep(1, nrow(data_ref)), rep(0, nrow(data_otros))))
+  
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_otros <- 2 * abs(1/2 - F_ref(data_otros[, j]))
+    
+    errores_j <- sapply(grid_alpha, function(a) {
+      p_ref_j <- 1 - base_ref^a
+      p_otros_j <- 1 - base_otros^a
+      
+      df_temp <- data.frame(Depth = c(p_ref_j, p_otros_j), Clase = y)
+      
+      if (metodo == "lda") {
+        modelo <- MASS::lda(Clase ~ Depth, data = df_temp)
+        preds <- predict(modelo, df_temp)$class
+      } else if (metodo == "gam") {
+        preds <- tryCatch({
+          modelo <- mgcv::gam(Clase ~ s(Depth, k=3, bs="ts"), data = df_temp, family = binomial)
+          ifelse(predict(modelo, type = "response") > 0.5, 1, 0)
+        }, error = function(e) { rep(NA, nrow(df_temp)) })
+      }
+      
+      return(mean(preds != df_temp$Clase))
+    })
+    
+    mejor_alpha_t[j] <- grid_alpha[which.min(errores_j)]
+  }
+  return(mejor_alpha_t)
+}
+
+#if (file.exists("progreso_TFG_Mod4_Final.txt")) file.remove("progreso_TFG_Mod4_Final.txt")
+cl_m2 <- makeCluster(detectCores() - 1)
+clusterExport(cl_m2, c("datos_modelo4", "depth.FM", "POIFD_clasificacion", "buscar_alpha_FIJO_optimo", "buscar_alpha_T_optimo"))
+registerDoParallel(cl_m2)
+
+resultados_simulacion_m2 <- foreach(run = 1:num_runs, .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+  
+  datos <- datos_modelo4[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  grupos <- lapply(1:4, function(g) xx[yy == g])
+  grupos_d <- lapply(1:4, function(g) xx.d1[yy == g])
+  alphas_grid <- c(seq(0.5, 8, by = 0.5), 9:16)
+  
+  errores <- rep(NA, 18) 
+  af_c <- rep(NA, 4); af_d <- rep(NA, 4)
+
+  try({
+    af_c <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    af_d <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Dtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, af_d[g])))
+    Dts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, af_d[g])))
+    
+    df_f <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1, 
+                       D1=Dtr[,1], D2=Dtr[,2], D3=Dtr[,3], D4=Dtr[,4], 
+                       D5=Dtr[,5], D6=Dtr[,6], D7=Dtr[,7], D8=Dtr[,8])
+    df_f_ts <- data.frame(D1=Dts[,1], D2=Dts[,2], D3=Dts[,3], D4=Dts[,4], 
+                          D5=Dts[,5], D6=Dts[,6], D7=Dts[,7], D8=Dts[,8])
+    
+    errores[1] <- mean(predict(lda(Clase ~ D1+D2+D3+D4, df_f), df_f_ts)$class != yy.test)
+    errores[2] <- mean(predict(lda(Clase ~ D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    errores[3] <- mean(predict(lda(Clase ~ D1+D2+D3+D4+D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    
+    f_fijo_c <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"))
+    
+    f_fijo_d <- list(ClaseNum ~ s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+                     
+    f_fijo_u <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+
+    errores[4] <- mean(max.col(predict(gam(f_fijo_c, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[5] <- mean(max.col(predict(gam(f_fijo_d, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[6] <- mean(max.col(predict(gam(f_fijo_u, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  av_c <- list(); av_d <- list()
+  try({
+    av_c <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    av_d <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Vtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, av_d[[g]])))
+    Vts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, av_d[[g]])))
+    
+    df_v <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                       V1=Vtr[,1], V2=Vtr[,2], V3=Vtr[,3], V4=Vtr[,4], 
+                       V5=Vtr[,5], V6=Vtr[,6], V7=Vtr[,7], V8=Vtr[,8])
+    df_v_ts <- data.frame(V1=Vts[,1], V2=Vts[,2], V3=Vts[,3], V4=Vts[,4], 
+                          V5=Vts[,5], V6=Vts[,6], V7=Vts[,7], V8=Vts[,8])
+    
+    errores[7] <- mean(predict(lda(Clase ~ V1+V2+V3+V4, df_v), df_v_ts)$class != yy.test)
+    errores[8] <- mean(predict(lda(Clase ~ V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    errores[9] <- mean(predict(lda(Clase ~ V1+V2+V3+V4+V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    
+    f_var_c <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"))
+                    
+    f_var_d <- list(ClaseNum ~ s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+                    
+    f_var_u <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+
+    errores[10] <- mean(max.col(predict(gam(f_var_c, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[11] <- mean(max.col(predict(gam(f_var_d, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[12] <- mean(max.col(predict(gam(f_var_u, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  try({
+    Ftr <- cbind(sapply(1:4, function(g) depth.FM(xx, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(xx.d1, grupos_d[[g]])$dep))
+    Fts <- cbind(sapply(1:4, function(g) depth.FM(x.test, grupos[[g]])$dep),
+                 sapply(1:4, function(g) depth.FM(x.test.d1, grupos_d[[g]])$dep))
+    
+    df_fmd <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                         F1=Ftr[,1], F2=Ftr[,2], F3=Ftr[,3], F4=Ftr[,4], 
+                         F5=Ftr[,5], F6=Ftr[,6], F7=Ftr[,7], F8=Ftr[,8])
+    df_fmd_ts <- data.frame(F1=Fts[,1], F2=Fts[,2], F3=Fts[,3], F4=Fts[,4], 
+                            F5=Fts[,5], F6=Fts[,6], F7=Fts[,7], F8=Fts[,8])
+    
+    errores[13] <- mean(predict(lda(Clase ~ F1+F2+F3+F4, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[14] <- mean(predict(lda(Clase ~ F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test)
+    errores[15] <- mean(predict(lda(Clase ~ F1+F2+F3+F4+F5+F6+F7+F8, df_fmd), df_fmd_ts)$class != yy.test) 
+    
+    f_fmd_c <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"), 
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts"))
+                    
+    f_fmd_d <- list(ClaseNum ~ s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"), 
+                    ~s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+                    
+    f_fmd_u <- list(ClaseNum ~ s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"),
+                    ~s(F1,k=3,bs="ts")+s(F2,k=3,bs="ts")+s(F3,k=3,bs="ts")+s(F4,k=3,bs="ts")+s(F5,k=3,bs="ts")+s(F6,k=3,bs="ts")+s(F7,k=3,bs="ts")+s(F8,k=3,bs="ts"))
+
+    errores[16] <- mean(max.col(predict(gam(f_fmd_c, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[17] <- mean(max.col(predict(gam(f_fmd_d, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+    errores[18] <- mean(max.col(predict(gam(f_fmd_u, data=df_fmd, family=multinom(K=3), method="REML", select=TRUE), df_fmd_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+  
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod4_Final.txt", append = TRUE)
+  
+  return(list(
+    errores = errores, 
+    alphas_fijos_c = af_c, 
+    alphas_fijos_d = af_d, 
+    alphas_t_c = av_c,     
+    alphas_t_d = av_d      
+  ))
+}
+stopCluster(cl_m2)
+
+lista_solo_errores_m2 <- lapply(resultados_simulacion_m2, function(x) x$errores)
+errores_matrix_m2 <- do.call(rbind, lista_solo_errores_m2)
+
+nombres_mapeo_m2 <- c(
+  "LDA_Fijo_Curvas", "LDA_Fijo_Derivadas", "LDA_Fijo_Unidas", "GAM_Fijo_Curvas", "GAM_Fijo_Derivadas", "GAM_Fijo_Unidas",
+  "LDA_Var_Curvas",  "LDA_Var_Derivadas",  "LDA_Var_Unidas",  "GAM_Var_Curvas",  "GAM_Var_Derivadas",  "GAM_Var_Unidas",
+  "LDA_FMD_Curvas",  "LDA_FMD_Derivadas",  "LDA_FMD_Unidas",  "GAM_FMD_Curvas",  "GAM_FMD_Derivadas",  "GAM_FMD_Unidas"
+)
+
+colnames(errores_matrix_m2) <- nombres_mapeo_m2
+errores_pct_m2 <- errores_matrix_m2 * 100
+
+df_resultados_m23 <- data.frame(
+  Escenario = nombres_mapeo_m2, 
+  Media_Error = round(colMeans(errores_pct_m2, na.rm = TRUE), 2),
+  SD = round(apply(errores_pct_m2, 2, sd, na.rm = TRUE), 2)
+)
+
+print(df_resultados_m23)
+```
+
+Modelo 1 MBD
+
+```{r}
+num_cores <- detectCores() - 1 
+cl_m1 <- makeCluster(num_cores)
+clusterExport(cl_m1, c("datos_modelo1", "depth.alpha"))
+registerDoParallel(cl_m1)
+
+cat("Iniciando Experimento Modelo 1...\n")
+
+resultados_simulacion_m1 <- foreach(run = 1:num_runs, 
+                                 .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+                                   
+  datos <- datos_modelo1[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  xx_c1 <- xx[yy==1]; xx_c2 <- xx[yy==2]
+  xxd1_c1 <- xx.d1[yy==1]; xxd1_c2 <- xx.d1[yy==2]
+  
+  errores_iteracion <- rep(NA, 6)
+  
+  try({
+    M1_tr <- depth.alpha(xx, xx_c1, mi_alpha = 2)$dep
+    M2_tr <- depth.alpha(xx, xx_c2, mi_alpha = 2)$dep
+    M1_ts <- depth.alpha(x.test, xx_c1, mi_alpha = 2)$dep
+    M2_ts <- depth.alpha(x.test, xx_c2, mi_alpha = 2)$dep
+    
+    M3_tr <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = 2)$dep
+    M4_tr <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = 2)$dep
+    M3_ts <- depth.alpha(x.test.d1, xxd1_c1, mi_alpha = 2)$dep
+    M4_ts <- depth.alpha(x.test.d1, xxd1_c2, mi_alpha = 2)$dep
+    
+    df_tr_MBD <- data.frame(Clase = yy, M1 = M1_tr, M2 = M2_tr, M3 = M3_tr, M4 = M4_tr)
+    df_ts_MBD <- data.frame(M1 = M1_ts, M2 = M2_ts, M3 = M3_ts, M4 = M4_ts)
+    
+    mod_lda_c <- lda(Clase ~ M1+M2, data = df_tr_MBD)
+    mod_lda_d <- lda(Clase ~ M3+M4, data = df_tr_MBD)
+    mod_lda_u <- lda(Clase ~ M1+M2+M3+M4, data = df_tr_MBD)
+    
+    errores_iteracion[1] <- mean(predict(mod_lda_c, df_ts_MBD)$class != yy.test)
+    errores_iteracion[2] <- mean(predict(mod_lda_d, df_ts_MBD)$class != yy.test)
+    errores_iteracion[3] <- mean(predict(mod_lda_u, df_ts_MBD)$class != yy.test)
+    
+    df_tr_MBD$ClaseNum <- ifelse(df_tr_MBD$Clase == 1, 0, 1)
+    
+    mod_gam_c <- gam(ClaseNum ~ s(M1,k=4,bs="ts")+s(M2,k=4,bs="ts"), data = df_tr_MBD, family = binomial, method="REML", select=TRUE)
+    mod_gam_d <- gam(ClaseNum ~ s(M3,k=4,bs="ts")+s(M4,k=4,bs="ts"), data = df_tr_MBD, family = binomial, method="REML", select=TRUE)
+    mod_gam_u <- gam(ClaseNum ~ s(M1,k=4,bs="ts")+s(M2,k=4,bs="ts")+s(M3,k=4,bs="ts")+s(M4,k=4,bs="ts"), data = df_tr_MBD, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[4] <- mean(ifelse(predict(mod_gam_c, df_ts_MBD, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[5] <- mean(ifelse(predict(mod_gam_d, df_ts_MBD, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[6] <- mean(ifelse(predict(mod_gam_u, df_ts_MBD, type = "response") < 0.5, 1, 2) != yy.test)
+    
+  }, silent = TRUE)
+  
+  return(list(errores = errores_iteracion))
+}
+stopCluster(cl_m1)
+
+errores_matrix_m1mbd <- do.call(rbind, lapply(resultados_simulacion_m1, function(x) x$errores))
+
+nombres_columnas_m1mbd <- c(
+  "LDA_MBD_Curvas", "LDA_MBD_Derivadas", "LDA_MBD_Unidas",
+  "GAM_MBD_Curvas", "GAM_MBD_Derivadas", "GAM_MBD_Unidas"
+)
+
+colnames(errores_matrix_m1mbd) <- nombres_columnas_m1mbd
+
+errores_pct_m1mbd <- errores_matrix_m1mbd * 100
+
+df_resultados_m1mbd <- data.frame(
+  Escenario = nombres_columnas_m1mbd,
+  Media_Error_Pct = round(colMeans(errores_pct_m1mbd, na.rm = TRUE), 2),
+  SD_Pct = round(apply(errores_pct_m1mbd, 2, sd, na.rm = TRUE), 2)
+)
+
+cat("\n RESULTADOS MODELO 1  MBD \n\n")
+print(df_resultados_m1mbd)
+```
+
+Tema 1
+
+```{r}
+
+matriz_datos <- t(mod1) 
+
+x_grid <- seq(0, 1, length.out = ncol(matriz_datos))
+
+estimated_mean <- colMeans(matriz_datos, na.rm = TRUE)
+
+
+estimated_cov <- cov(matriz_datos, use = "pairwise.complete.obs")
+
+
+par(mfrow = c(1, 2))
+
+
+matplot(
+  x = x_grid,
+  y = t(matriz_datos),
+  type = "l",
+  lty = 1,
+  col = rgb(0, 0, 1, alpha = 0.2), 
+  xlab = "t",
+  ylab = "Curvas",
+  main = "Curvas del Modelo 1"
+)
+
+lines(
+  x = x_grid,
+  y = estimated_mean,
+  col = "red",
+  lwd = 3
+)
+
+legend(
+  "topleft",
+  legend = c("Media estimada"),
+  col = c("red"),
+  lwd = 3,
+  bty = "n"
+)
+
+
+image(
+  x = x_grid,
+  y = x_grid,
+  z = estimated_cov,
+  main = "Matriz de Covarianza Empírica",
+  xlab = "t",
+  ylab = "t",
+  col = heat.colors(100)
+)
+
+par(mfrow = c(1, 1))
+```
+
+Modelo 2 MBd
+
+```{r}
+POIFD_clasificacion <- function(data_ref, data_new, alpha_input){
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  n_new <- nrow(data_new); d <- ncol(data_ref) 
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  if (is.vector(base_matriz)) base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = alpha_input, FUN = "^")
+  return(apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d))
+}
+
+cl_m2mbd <- makeCluster(detectCores() - 1)
+clusterExport(cl_m2mbd, c("datos_modelo4", "POIFD_clasificacion"))
+registerDoParallel(cl_m2mbd)
+
+cat("Iniciando Experimento Modelo 2 (MBD simulado con Alpha = 2)...\n")
+
+resultados_simulacion_m2mbd <- foreach(run = 1:num_runs, .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+  
+  datos <- datos_modelo4[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  grupos <- lapply(1:4, function(g) xx[yy == g])
+  grupos_d <- lapply(1:4, function(g) xx.d1[yy == g])
+  
+  errores <- rep(NA, 6) 
+  
+  try({
+    Mtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, 2)),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, 2)))
+    Mts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, 2)),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, 2)))
+    
+    df_mbd <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1, 
+                         M1=Mtr[,1], M2=Mtr[,2], M3=Mtr[,3], M4=Mtr[,4], 
+                         M5=Mtr[,5], M6=Mtr[,6], M7=Mtr[,7], M8=Mtr[,8])
+    df_mbd_ts <- data.frame(M1=Mts[,1], M2=Mts[,2], M3=Mts[,3], M4=Mts[,4], 
+                            M5=Mts[,5], M6=Mts[,6], M7=Mts[,7], M8=Mts[,8])
+    
+    errores[1] <- mean(predict(lda(Clase ~ M1+M2+M3+M4, df_mbd), df_mbd_ts)$class != yy.test)
+    errores[2] <- mean(predict(lda(Clase ~ M5+M6+M7+M8, df_mbd), df_mbd_ts)$class != yy.test)
+    errores[3] <- mean(predict(lda(Clase ~ M1+M2+M3+M4+M5+M6+M7+M8, df_mbd), df_mbd_ts)$class != yy.test)
+    
+    f_mbd_c <- list(ClaseNum ~ s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts"), 
+                    ~s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts"), 
+                    ~s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts"))
+                    
+    f_mbd_d <- list(ClaseNum ~ s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"), 
+                    ~s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"), 
+                    ~s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"))
+                    
+    f_mbd_u <- list(ClaseNum ~ s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts")+s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"),
+                    ~s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts")+s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"),
+                    ~s(M1,k=3,bs="ts")+s(M2,k=3,bs="ts")+s(M3,k=3,bs="ts")+s(M4,k=3,bs="ts")+s(M5,k=3,bs="ts")+s(M6,k=3,bs="ts")+s(M7,k=3,bs="ts")+s(M8,k=3,bs="ts"))
+
+    errores[4] <- mean(max.col(predict(gam(f_mbd_c, data=df_mbd, family=multinom(K=3), method="REML", select=TRUE), df_mbd_ts, type="response")) != yy.test)
+    errores[5] <- mean(max.col(predict(gam(f_mbd_d, data=df_mbd, family=multinom(K=3), method="REML", select=TRUE), df_mbd_ts, type="response")) != yy.test)
+    errores[6] <- mean(max.col(predict(gam(f_mbd_u, data=df_mbd, family=multinom(K=3), method="REML", select=TRUE), df_mbd_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+  
+  return(list(errores = errores))
+}
+stopCluster(cl_m2mbd)
+
+errores_matrix_m2mbd <- do.call(rbind, lapply(resultados_simulacion_m2mbd, function(x) x$errores))
+
+nombres_columnas_m2mbd <- c(
+  "LDA_MBD_Curvas", "LDA_MBD_Derivadas", "LDA_MBD_Unidas",
+  "GAM_MBD_Curvas", "GAM_MBD_Derivadas", "GAM_MBD_Unidas"
+)
+
+colnames(errores_matrix_m2mbd) <- nombres_columnas_m2mbd
+
+errores_pct_m2mbd <- errores_matrix_m2mbd * 100
+
+df_resultados_m2mbd <- data.frame(
+  Escenario = nombres_columnas_m2mbd,
+  Media_Error_Pct = round(colMeans(errores_pct_m2mbd, na.rm = TRUE), 2),
+  SD_Pct = round(apply(errores_pct_m2mbd, 2, sd, na.rm = TRUE), 2)
+)
+
+cat("\n RESULTADOS MODELO 2  MBD \n\n")
+print(df_resultados_m2mbd)
+```
+
+### Modelo 2 grid_alpha hasta 24
+
+```{r solo_alpha_modelo2_hasta_24}
+POIFD_clasificacion <- function(data_ref, data_new, alpha_input){
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  n_new <- nrow(data_new); d <- ncol(data_ref) 
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  if (is.vector(base_matriz)) base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = alpha_input, FUN = "^")
+  return(apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d))
+}
+
+buscar_alpha_FIJO_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  dists <- sapply(grid_alpha, function(a) {
+    p_ref <- POIFD_clasificacion(data_ref, data_ref, a)
+    p_otros <- POIFD_clasificacion(data_ref, data_otros, a)
+    mean(p_ref) - mean(p_otros)
+  })
+  return(grid_alpha[which.max(dists)])
+}
+
+buscar_alpha_T_optimo <- function(data_ref, data_otros, grid_alpha) {
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_otros, "fdata")) data_otros <- data_otros$data
+  d <- ncol(data_ref); mejor_alpha_t <- numeric(d)
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_otros <- 2 * abs(1/2 - F_ref(data_otros[, j]))
+    v_dist <- sapply(grid_alpha, function(a) mean(1 - base_ref^a) - mean(1 - base_otros^a))
+    mejor_alpha_t[j] <- grid_alpha[which.max(v_dist)]
+  }
+  return(mejor_alpha_t)
+}
+
+#if (file.exists("progreso_TFG_Mod4_Final.txt")) file.remove("progreso_TFG_Mod4_Final.txt")
+cl_m2 <- makeCluster(detectCores() - 1)
+clusterExport(cl_m2, c("datos_modelo4", "POIFD_clasificacion", "buscar_alpha_FIJO_optimo", "buscar_alpha_T_optimo"))
+registerDoParallel(cl_m2)
+
+resultados_simulacion_m2_2 <- foreach(run = 1:num_runs, .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+  
+  datos <- datos_modelo4[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  grupos <- lapply(1:4, function(g) xx[yy == g])
+  grupos_d <- lapply(1:4, function(g) xx.d1[yy == g])
+  alphas_grid <- c(seq(0.5, 8, by = 0.5), 9:16,seq(18, 24, by = 2))
+  
+  errores <- rep(NA, 12) 
+  af_c <- rep(NA, 4); af_d <- rep(NA, 4)
+
+  try({
+    af_c <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    af_d <- sapply(1:4, function(g) buscar_alpha_FIJO_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Dtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, af_d[g])))
+    Dts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, af_c[g])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, af_d[g])))
+    
+    df_f <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1, 
+                       D1=Dtr[,1], D2=Dtr[,2], D3=Dtr[,3], D4=Dtr[,4], 
+                       D5=Dtr[,5], D6=Dtr[,6], D7=Dtr[,7], D8=Dtr[,8])
+    df_f_ts <- data.frame(D1=Dts[,1], D2=Dts[,2], D3=Dts[,3], D4=Dts[,4], 
+                          D5=Dts[,5], D6=Dts[,6], D7=Dts[,7], D8=Dts[,8])
+    
+    errores[1] <- mean(predict(lda(Clase ~ D1+D2+D3+D4, df_f), df_f_ts)$class != yy.test)
+    errores[2] <- mean(predict(lda(Clase ~ D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    errores[3] <- mean(predict(lda(Clase ~ D1+D2+D3+D4+D5+D6+D7+D8, df_f), df_f_ts)$class != yy.test)
+    
+    f_fijo_c <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"), 
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts"))
+    
+    f_fijo_d <- list(ClaseNum ~ s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"), 
+                     ~s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+                     
+    f_fijo_u <- list(ClaseNum ~ s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"),
+                     ~s(D1,k=3,bs="ts")+s(D2,k=3,bs="ts")+s(D3,k=3,bs="ts")+s(D4,k=3,bs="ts")+s(D5,k=3,bs="ts")+s(D6,k=3,bs="ts")+s(D7,k=3,bs="ts")+s(D8,k=3,bs="ts"))
+
+    errores[4] <- mean(max.col(predict(gam(f_fijo_c, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[5] <- mean(max.col(predict(gam(f_fijo_d, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+    errores[6] <- mean(max.col(predict(gam(f_fijo_u, data=df_f, family=multinom(K=3), method="REML", select=TRUE), df_f_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+  av_c <- list(); av_d <- list()
+  try({
+    av_c <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos[[g]], xx[yy != g], alphas_grid))
+    av_d <- lapply(1:4, function(g) buscar_alpha_T_optimo(grupos_d[[g]], xx.d1[yy != g], alphas_grid))
+    
+    Vtr <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], xx, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], xx.d1, av_d[[g]])))
+    Vts <- cbind(sapply(1:4, function(g) POIFD_clasificacion(grupos[[g]], x.test, av_c[[g]])),
+                 sapply(1:4, function(g) POIFD_clasificacion(grupos_d[[g]], x.test.d1, av_d[[g]])))
+    
+    df_v <- data.frame(Clase = factor(yy), ClaseNum = as.numeric(yy)-1,
+                       V1=Vtr[,1], V2=Vtr[,2], V3=Vtr[,3], V4=Vtr[,4], 
+                       V5=Vtr[,5], V6=Vtr[,6], V7=Vtr[,7], V8=Vtr[,8])
+    df_v_ts <- data.frame(V1=Vts[,1], V2=Vts[,2], V3=Vts[,3], V4=Vts[,4], 
+                          V5=Vts[,5], V6=Vts[,6], V7=Vts[,7], V8=Vts[,8])
+    
+    errores[7] <- mean(predict(lda(Clase ~ V1+V2+V3+V4, df_v), df_v_ts)$class != yy.test)
+    errores[8] <- mean(predict(lda(Clase ~ V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    errores[9] <- mean(predict(lda(Clase ~ V1+V2+V3+V4+V5+V6+V7+V8, df_v), df_v_ts)$class != yy.test)
+    
+    f_var_c <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"), 
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts"))
+                    
+    f_var_d <- list(ClaseNum ~ s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"), 
+                    ~s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+                    
+    f_var_u <- list(ClaseNum ~ s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"),
+                    ~s(V1,k=3,bs="ts")+s(V2,k=3,bs="ts")+s(V3,k=3,bs="ts")+s(V4,k=3,bs="ts")+s(V5,k=3,bs="ts")+s(V6,k=3,bs="ts")+s(V7,k=3,bs="ts")+s(V8,k=3,bs="ts"))
+
+    errores[10] <- mean(max.col(predict(gam(f_var_c, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[11] <- mean(max.col(predict(gam(f_var_d, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+    errores[12] <- mean(max.col(predict(gam(f_var_u, data=df_v, family=multinom(K=3), method="REML", select=TRUE), df_v_ts, type="response")) != yy.test)
+  }, silent = TRUE)
+
+#  cat(paste("Simulacion", run, "completada.\n"), file = "progreso_TFG_Mod4_Final.txt", append = TRUE)
+  
+  return(list(
+    errores = errores, 
+    alphas_fijos_c = af_c, 
+    alphas_fijos_d = af_d, 
+    alphas_t_c = av_c,     
+    alphas_t_d = av_d      
+  ))
+}
+stopCluster(cl_m2)
+
+lista_solo_errores_m2_2 <- lapply(resultados_simulacion_m2_2, function(x) x$errores)
+errores_matrix_m2_2 <- do.call(rbind, lista_solo_errores_m2_2)
+
+nombres_mapeo_m2_2 <- c(
+  "LDA_Fijo_Curvas", "LDA_Fijo_Derivadas", "LDA_Fijo_Unidas", "GAM_Fijo_Curvas", "GAM_Fijo_Derivadas", "GAM_Fijo_Unidas",
+  "LDA_Var_Curvas",  "LDA_Var_Derivadas",  "LDA_Var_Unidas",  "GAM_Var_Curvas",  "GAM_Var_Derivadas",  "GAM_Var_Unidas"
+)
+
+colnames(errores_matrix_m2_2) <- nombres_mapeo_m2_2
+errores_pct_m2_2 <- errores_matrix_m2_2 * 100
+
+df_resultados_m2_2 <- data.frame(
+  Escenario = nombres_mapeo_m2_2, 
+  Media_Error = round(colMeans(errores_pct_m2_2, na.rm = TRUE), 2),
+  SD = round(apply(errores_pct_m2_2, 2, sd, na.rm = TRUE), 2)
+)
+
+print(df_resultados_m2_2)
+
+```
+
+```{r modelo2_24_p1}
+graficar_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot(1, type="n", axes=F, xlab="", ylab="", main=titulo)
+    text(1, 1, "Sin datos\n(Revisar return)", cex=0.8)
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  plot(NULL, xlim = c(0, 51), ylim = c(0, 24),
+       main = titulo, xlab = "t", ylab = expression(alpha(t)),
+       xaxt = "n", yaxt = "n")
+  
+  for(i in 1:nrow(matriz)) {
+    lines(matriz[i, ], col = rgb(0, 0, 1, alpha = 0.05), lwd = 0.5)
+  }
+  
+  lines(promedio, col = "red", lwd = 2.5)
+  
+  axis(1, at = seq(1, 51, by = 10))
+  axis(2, at = seq(0, 24, by = 4), las = 1)
+  
+  if(g_idx == 4) {
+    legend("topright", legend = c("Simulada", "Promedio"),
+           col = c("blue", "red"), lwd = c(1, 2.5), bty = "n", cex = 0.6)
+  }
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) graficar_alpha(resultados_simulacion_m2_2, "c", g, paste("Curva - Grupo", g))
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) graficar_alpha(resultados_simulacion_m2_2, "d", g, paste("Derivada - Grupo", g))
+
+par(mfrow = c(1, 1)) 
+
+graficar_boxplot_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_c[[g_idx]])
+  } else {
+    lista_raw <- lapply(resultados, function(x) x$alphas_t_d[[g_idx]])
+  }
+  
+  lista_limpia <- lista_raw[sapply(lista_raw, function(x) is.numeric(x) && length(x) > 1)]
+  
+  if(length(lista_limpia) < 2) {
+    plot.new(); text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+  
+  matriz <- do.call(rbind, lista_limpia)
+  promedio <- colMeans(matriz, na.rm = TRUE)
+  
+  boxplot(as.data.frame(matriz), 
+          main = titulo,
+          xlab = "t",
+          ylab = "Valor Alpha",
+          col = "lightblue",    
+          border = "blue",      
+          outline = FALSE,      
+          las = 1,              
+          names = NA,
+          xlim = c(0, 51),    
+          ylim = c(0, 24),    
+          xaxt = "n",         
+          yaxt = "n")           
+  
+  lines(promedio, col = "red", lwd = 2)
+  
+  axis(1, at = seq(1, ncol(matriz), by = 10))
+  axis(2, at = seq(0, 24, by = 4), las = 1)
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_boxplot_alpha(resultados_simulacion_m2_2, "c", g, paste("Alpha(t) - Curvas: Grupo", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_boxplot_alpha(resultados_simulacion_m2_2, "d", g, paste("Alpha(t) - Derivadas: Grupo", g))
+}
+
+par(mfrow = c(1, 1))
+```
+
+```{r modelo2_24_p2}
+graficar_frecuencia_alpha <- function(resultados, tipo, g_idx, titulo) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) == 0) {
+    plot.new()
+    text(0.5, 0.5, "Sin datos")
+    return(NULL)
+  }
+
+  niveles_alpha <- c(seq(0.5, 8, by = 0.5), 9:16, seq(18, 24, by = 2))
+  frecuencias <- table(factor(valores, levels = niveles_alpha))
+  
+  bp <- barplot(frecuencias, 
+                main = titulo,
+                xlab = "", 
+                ylab = "Número de Simulaciones",
+                col = "#4682B4", 
+                border = "white",
+                las = 2,         
+                cex.names = 0.7) 
+                
+  title(xlab = expression(paste("Valor de ", alpha)), line = 2.5) 
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_frecuencia_alpha(resultados_simulacion_m2_2, "c", g, paste("Frecuencia Curva ", g))
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_frecuencia_alpha(resultados_simulacion_m2_2, "d", g, paste("Frecuencia Derivada ", g))
+}
+
+par(mfrow = c(1, 1))
+
+
+graficar_densidad_alpha <- function(resultados, tipo, g_idx, titulo, ymax) {
+  
+  if(tipo == "c") {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_c[g_idx])
+  } else {
+    valores <- sapply(resultados, function(x) x$alphas_fijos_d[g_idx])
+  }
+  
+  valores <- valores[!is.na(valores)]
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 24),  
+       ylim = c(0, ymax))  
+
+  lines(density(valores, na.rm = TRUE, adjust = 1.5), 
+        col = "red", 
+        lwd = 2)
+}
+
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_densidad_alpha(resultados_simulacion_m2_2, "c", g, paste("Densidad Curva ", g), ymax = 1)
+}
+
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for(g in 1:4) {
+  graficar_densidad_alpha(resultados_simulacion_m2_2, "d", g, paste("Densidad Derivada ", g), ymax = 2.2)
+}
+
+par(mfrow = c(1, 1))
+```
+
+### Modelo 1 grid_alpha hasta 24
+
+```{r solo_alpha_modelo1_hasta_24}
+POIFD_clasificacion_v2 <- function(data_ref, data_new, grid_alpha){
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_new, "fdata")) data_new <- data_new$data
+  
+  n_new <- nrow(data_new)
+  d <- ncol(data_ref) 
+  
+  base_matriz <- sapply(1:d, function(j) {
+    F_ref <- ecdf(data_ref[, j])
+    2 * abs(1/2 - F_ref(data_new[, j]))
+  })
+  
+  if (is.vector(base_matriz)) {
+    base_matriz <- matrix(base_matriz, nrow = n_new, ncol = d)
+  }
+  
+  pFMD <- 1 - sweep(base_matriz, MARGIN = 2, STATS = grid_alpha, FUN = "^")
+  
+  POIFD <- apply(pFMD, 1, function(x) sum(x, na.rm=TRUE)/d)
+  
+  if(!is.null(rownames(data_new))){
+    names(POIFD) <- rownames(data_new)
+  }else{
+    names(POIFD) <- 1:n_new
+  }
+  
+  return(POIFD)
+}
+
+
+buscar_alpha_t_optimo_v2 <- function(data_ref, data_contraste, grid_alpha) {
+  
+  if (inherits(data_ref, "fdata")) data_ref <- data_ref$data
+  if (inherits(data_contraste, "fdata")) data_contraste <- data_contraste$data
+  
+  d <- ncol(data_ref)
+  mejor_alpha_t <- numeric(d)
+  
+  for (j in 1:d) {
+    F_ref <- ecdf(data_ref[, j])
+    base_ref <- 2 * abs(1/2 - F_ref(data_ref[, j]))
+    base_contraste <- 2 * abs(1/2 - F_ref(data_contraste[, j]))
+    
+    max_diferencia <- -Inf
+    mejor_a <- grid_alpha[1]
+    
+    for (a in grid_alpha) {
+      prof_ref_a <- 1 - (base_ref^a)
+      prof_contraste_a <- 1 - (base_contraste^a)
+      diferencia <- mean(prof_ref_a) - mean(prof_contraste_a)
+      
+      if (diferencia > max_diferencia) {
+        max_diferencia <- diferencia
+        mejor_a <- a
+      }
+    }
+    mejor_alpha_t[j] <- mejor_a
+  }
+  return(mejor_alpha_t)
+}
+
+num_cores_v2 <- detectCores() - 1 
+cl_m1_v2 <- makeCluster(num_cores_v2)
+clusterExport(cl_m1_v2, c("datos_modelo1", "depth.alpha", "depth.FM", "depth.RP", "POIFD_clasificacion_v2", "buscar_alpha_t_optimo_v2"))
+registerDoParallel(cl_m1_v2)
+
+hora_inicio_m1_v2 <- Sys.time()
+cat("Iniciando Modelo 1 a las:", format(hora_inicio_m1_v2, "%H:%M:%S"), "\n")
+
+resultados_simulacion_m1_v2 <- foreach(run = 1:num_runs, 
+                                 .packages = c("fda.usc", "MASS", "mgcv")) %dorng% {
+                                   
+  datos <- datos_modelo1[[run]]
+  xx <- datos$xx; yy <- datos$yy; x.test <- datos$x.test; yy.test <- datos$yy.test
+  xx.d1 <- datos$xx.d1; x.test.d1 <- datos$x.test.d1
+  
+  xx_c1 <- xx[yy==1]; xx_c2 <- xx[yy==2]
+  xxd1_c1 <- xx.d1[yy==1]; xxd1_c2 <- xx.d1[yy==2]
+  
+  errores_iteracion <- rep(NA, 28)
+  
+  alphas_grid <- c(seq(0.5, 8, by = 0.5), 9:16,seq(18, 24, by = 2))
+  n_alphas <- length(alphas_grid)
+  
+  list_D1_c <- list(); list_D2_c <- list()
+  list_D3_d <- list(); list_D4_d <- list()
+  
+  for (i in 1:n_alphas) {
+    a <- alphas_grid[i]
+    list_D1_c[[i]] <- depth.alpha(xx, xx_c1, mi_alpha = a)$dep
+    list_D2_c[[i]] <- depth.alpha(xx, xx_c2, mi_alpha = a)$dep
+    list_D3_d[[i]] <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = a)$dep
+    list_D4_d[[i]] <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = a)$dep
+  }
+  
+  best_err_c <- Inf; best_i_c <- 1; best_j_c <- 1
+  best_err_d <- Inf; best_i_d <- 1; best_j_d <- 1
+  
+  for (i in 1:n_alphas) {     
+    for (j in 1:n_alphas) {   
+      df_tmp_c <- data.frame(Clase = yy, D1 = list_D1_c[[i]], D2 = list_D2_c[[j]])
+      err_c <- mean(lda(Clase ~ D1+D2, data = df_tmp_c, CV = TRUE)$class != yy)
+      if (err_c < best_err_c) { best_err_c <- err_c; best_i_c <- i; best_j_c <- j }
+      
+      df_tmp_d <- data.frame(Clase = yy, D3 = list_D3_d[[i]], D4 = list_D4_d[[j]])
+      err_d <- mean(lda(Clase ~ D3+D4, data = df_tmp_d, CV = TRUE)$class != yy)
+      if (err_d < best_err_d) { best_err_d <- err_d; best_i_d <- i; best_j_d <- j }
+    }
+  }
+  
+  best_alpha_c1 <- alphas_grid[best_i_c]; best_alpha_c2 <- alphas_grid[best_j_c]
+  best_alpha_d1 <- alphas_grid[best_i_d]; best_alpha_d2 <- alphas_grid[best_j_d]
+  
+  errores_iteracion[25] <- best_alpha_c1
+  errores_iteracion[26] <- best_alpha_c2
+  errores_iteracion[27] <- best_alpha_d1
+  errores_iteracion[28] <- best_alpha_d2
+  
+  try({
+    D1_tr_lda <- depth.alpha(xx, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_tr_lda <- depth.alpha(xx, xx_c2, mi_alpha = best_alpha_c2)$dep
+    D1_ts_lda <- depth.alpha(x.test, xx_c1, mi_alpha = best_alpha_c1)$dep
+    D2_ts_lda <- depth.alpha(x.test, xx_c2, mi_alpha = best_alpha_c2)$dep
+    
+    D3_tr <- depth.alpha(xx.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_tr <- depth.alpha(xx.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    D3_ts <- depth.alpha(x.test.d1, xxd1_c1, mi_alpha = best_alpha_d1)$dep
+    D4_ts <- depth.alpha(x.test.d1, xxd1_c2, mi_alpha = best_alpha_d2)$dep
+    
+    df_tr_lda <- data.frame(Clase = yy, D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_lda <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_lda_c <- lda(Clase ~ D1+D2, data = df_tr_lda)
+    mod_lda_d <- lda(Clase ~ D3+D4, data = df_tr_lda)
+    mod_lda_u <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda)
+    
+    errores_iteracion[1] <- mean(predict(mod_lda_c, df_ts_lda)$class != yy.test)
+    errores_iteracion[2] <- mean(predict(mod_lda_d, df_ts_lda)$class != yy.test)
+    errores_iteracion[3] <- mean(predict(mod_lda_u, df_ts_lda)$class != yy.test)
+    
+    df_tr_gam <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_lda, D2 = D2_tr_lda, D3 = D3_tr, D4 = D4_tr)
+    df_ts_gam <- data.frame(D1 = D1_ts_lda, D2 = D2_ts_lda, D3 = D3_ts, D4 = D4_ts)
+    
+    mod_gam_c <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_d <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    mod_gam_u <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[4] <- mean(ifelse(predict(mod_gam_c, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[5] <- mean(ifelse(predict(mod_gam_d, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[6] <- mean(ifelse(predict(mod_gam_u, df_ts_gam, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  alpha_t_c1_v2 <- buscar_alpha_t_optimo_v2(xx_c1, xx_c2, alphas_grid)
+  alpha_t_c2_v2 <- buscar_alpha_t_optimo_v2(xx_c2, xx_c1, alphas_grid)
+  alpha_t_d1_v2 <- buscar_alpha_t_optimo_v2(xxd1_c1, xxd1_c2, alphas_grid)
+  alpha_t_d2_v2 <- buscar_alpha_t_optimo_v2(xxd1_c2, xxd1_c1, alphas_grid)
+  
+  try({
+    D1_tr_pt <- POIFD_clasificacion_v2(xx_c1, xx, alpha_t_c1_v2)
+    D2_tr_pt <- POIFD_clasificacion_v2(xx_c2, xx, alpha_t_c2_v2)
+    D1_ts_pt <- POIFD_clasificacion_v2(xx_c1, x.test, alpha_t_c1_v2)
+    D2_ts_pt <- POIFD_clasificacion_v2(xx_c2, x.test, alpha_t_c2_v2)
+    
+    D3_tr_pt <- POIFD_clasificacion_v2(xxd1_c1, xx.d1, alpha_t_d1_v2)
+    D4_tr_pt <- POIFD_clasificacion_v2(xxd1_c2, xx.d1, alpha_t_d2_v2)
+    D3_ts_pt <- POIFD_clasificacion_v2(xxd1_c1, x.test.d1, alpha_t_d1_v2)
+    D4_ts_pt <- POIFD_clasificacion_v2(xxd1_c2, x.test.d1, alpha_t_d2_v2)
+    
+    df_tr_lda_pt <- data.frame(Clase = yy, D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_lda_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_lda_c_pt <- lda(Clase ~ D1+D2, data = df_tr_lda_pt)
+    mod_lda_d_pt <- lda(Clase ~ D3+D4, data = df_tr_lda_pt)
+    mod_lda_u_pt <- lda(Clase ~ D1+D2+D3+D4, data = df_tr_lda_pt)
+    
+    errores_iteracion[19] <- mean(predict(mod_lda_c_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[20] <- mean(predict(mod_lda_d_pt, df_ts_lda_pt)$class != yy.test)
+    errores_iteracion[21] <- mean(predict(mod_lda_u_pt, df_ts_lda_pt)$class != yy.test)
+    
+    df_tr_gam_pt <- data.frame(ClaseNum = ifelse(yy == 1, 0, 1), D1 = D1_tr_pt, D2 = D2_tr_pt, D3 = D3_tr_pt, D4 = D4_tr_pt)
+    df_ts_gam_pt <- data.frame(D1 = D1_ts_pt, D2 = D2_ts_pt, D3 = D3_ts_pt, D4 = D4_ts_pt)
+    
+    mod_gam_c_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_d_pt <- gam(ClaseNum ~ s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    mod_gam_u_pt <- gam(ClaseNum ~ s(D1,k=4,bs="ts")+s(D2,k=4,bs="ts")+s(D3,k=4,bs="ts")+s(D4,k=4,bs="ts"), data = df_tr_gam_pt, family = binomial, method="REML", select=TRUE)
+    
+    errores_iteracion[22] <- mean(ifelse(predict(mod_gam_c_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[23] <- mean(ifelse(predict(mod_gam_d_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+    errores_iteracion[24] <- mean(ifelse(predict(mod_gam_u_pt, df_ts_gam_pt, type = "response") < 0.5, 1, 2) != yy.test)
+  }, silent = TRUE)
+  
+  FMD_calculada_v2 <- tryCatch({
+    F1_tr <- depth.FM(xx, xx_c1)$dep; F2_tr <- depth.FM(xx, xx_c2)$dep
+    F1_ts <- depth.FM(x.test, xx_c1)$dep; F2_ts <- depth.FM(x.test, xx_c2)$dep
+    F3_tr <- depth.FM(xx.d1, xxd1_c1)$dep; F4_tr <- depth.FM(xx.d1, xxd1_c2)$dep
+    F3_ts <- depth.FM(x.test.d1, xxd1_c1)$dep; F4_ts <- depth.FM(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, F1=F1_tr, F2=F2_tr, F3=F3_tr, F4=F4_tr),
+         ts = data.frame(F1=F1_ts, F2=F2_ts, F3=F3_ts, F4=F4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(FMD_calculada_v2)) {
+    try({
+      df_tr_FMD <- FMD_calculada_v2$tr; df_ts_FMD <- FMD_calculada_v2$ts
+      mod_lda_c <- lda(Clase ~ F1+F2, data = df_tr_FMD)
+      mod_lda_d <- lda(Clase ~ F3+F4, data = df_tr_FMD)
+      mod_lda_u <- lda(Clase ~ F1+F2+F3+F4, data = df_tr_FMD)
+      errores_iteracion[7] <- mean(predict(mod_lda_c, df_ts_FMD)$class != yy.test)
+      errores_iteracion[8] <- mean(predict(mod_lda_d, df_ts_FMD)$class != yy.test)
+      errores_iteracion[9] <- mean(predict(mod_lda_u, df_ts_FMD)$class != yy.test)
+      df_tr_FMD$ClaseNum <- ifelse(df_tr_FMD$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(F1,k=4,bs="ts")+s(F2,k=4,bs="ts")+s(F3,k=4,bs="ts")+s(F4,k=4,bs="ts"), data = df_tr_FMD, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[10] <- mean(ifelse(predict(mod_gam_c, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[11] <- mean(ifelse(predict(mod_gam_d, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[12] <- mean(ifelse(predict(mod_gam_u, df_ts_FMD, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+  RP_calculada_v2 <- tryCatch({
+    R1_tr <- depth.RP(xx, xx_c1)$dep; R2_tr <- depth.RP(xx, xx_c2)$dep
+    R1_ts <- depth.RP(x.test, xx_c1)$dep; R2_ts <- depth.RP(x.test, xx_c2)$dep
+    R3_tr <- depth.RP(xx.d1, xxd1_c1)$dep; R4_tr <- depth.RP(xx.d1, xxd1_c2)$dep
+    R3_ts <- depth.RP(x.test.d1, xxd1_c1)$dep; R4_ts <- depth.RP(x.test.d1, xxd1_c2)$dep
+    list(tr = data.frame(Clase = yy, R1=R1_tr, R2=R2_tr, R3=R3_tr, R4=R4_tr),
+         ts = data.frame(R1=R1_ts, R2=R2_ts, R3=R3_ts, R4=R4_ts))
+  }, error = function(e) NULL)
+  
+  if (!is.null(RP_calculada_v2)) {
+    try({
+      df_tr_RP <- RP_calculada_v2$tr; df_ts_RP <- RP_calculada_v2$ts
+      mod_lda_c <- lda(Clase ~ R1+R2, data = df_tr_RP)
+      mod_lda_d <- lda(Clase ~ R3+R4, data = df_tr_RP)
+      mod_lda_u <- lda(Clase ~ R1+R2+R3+R4, data = df_tr_RP)
+      errores_iteracion[13] <- mean(predict(mod_lda_c, df_ts_RP)$class != yy.test)
+      errores_iteracion[14] <- mean(predict(mod_lda_d, df_ts_RP)$class != yy.test)
+      errores_iteracion[15] <- mean(predict(mod_lda_u, df_ts_RP)$class != yy.test)
+      df_tr_RP$ClaseNum <- ifelse(df_tr_RP$Clase == 1, 0, 1)
+      mod_gam_c <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_d <- gam(ClaseNum ~ s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      mod_gam_u <- gam(ClaseNum ~ s(R1,k=4,bs="ts")+s(R2,k=4,bs="ts")+s(R3,k=4,bs="ts")+s(R4,k=4,bs="ts"), data = df_tr_RP, family = binomial, method="REML", select=TRUE)
+      errores_iteracion[16] <- mean(ifelse(predict(mod_gam_c, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[17] <- mean(ifelse(predict(mod_gam_d, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+      errores_iteracion[18] <- mean(ifelse(predict(mod_gam_u, df_ts_RP, type = "response") < 0.5, 1, 2) != yy.test)
+    }, silent = TRUE)
+  }
+  
+  list(errores = errores_iteracion, 
+       alphas_t = list(c1 = alpha_t_c1_v2, c2 = alpha_t_c2_v2, d1 = alpha_t_d1_v2, d2 = alpha_t_d2_v2))
+}
+stopCluster(cl_m1_v2)
+
+hora_fin_m1_v2 <- Sys.time()
+tiempo_total_m1_v2 <- difftime(hora_fin_m1_v2, hora_inicio_m1_v2, units = "mins")
+
+errores_matrix_m1_v2 <- do.call(rbind, lapply(resultados_simulacion_m1_v2, function(x) x$errores))
+lista_funciones_alpha_t_m1_v2 <- lapply(resultados_simulacion_m1_v2, function(x) x$alphas_t)
+
+nombres_columnas_m1_v2 <- c(
+  "LDA_Alpha_Const_Curvas", "LDA_Alpha_Const_Deriv", "LDA_Alpha_Const_Unidas",
+  "GAM_Alpha_Const_Curvas", "GAM_Alpha_Const_Deriv", "GAM_Alpha_Const_Unidas",
+  "LDA_FMD_Curvas",         "LDA_FMD_Derivadas",     "LDA_FMD_Unidas",
+  "GAM_FMD_Curvas",         "GAM_FMD_Derivadas",     "GAM_FMD_Unidas",
+  "LDA_RP_Curvas",          "LDA_RP_Derivadas",      "LDA_RP_Unidas",
+  "GAM_RP_Curvas",          "GAM_RP_Derivadas",      "GAM_RP_Unidas",
+  "LDA_Alpha_Punt_Curvas",  "LDA_Alpha_Punt_Deriv",  "LDA_Alpha_Punt_Unidas",
+  "GAM_Alpha_Punt_Curvas",  "GAM_Alpha_Punt_Deriv",  "GAM_Alpha_Punt_Unidas",
+  "Alpha_Opt_Const_C1",     "Alpha_Opt_Const_C2",    "Alpha_Opt_Const_D1",    "Alpha_Opt_Const_D2"
+)
+
+colnames(errores_matrix_m1_v2) <- nombres_columnas_m1_v2
+
+errores_pct_m1_v2 <- errores_matrix_m1_v2
+errores_pct_m1_v2[, c(1:24)] <- errores_pct_m1_v2[, c(1:24)] * 100
+
+medias_m1_v2 <- colMeans(errores_pct_m1_v2, na.rm = TRUE)
+desviaciones_m1_v2 <- apply(errores_pct_m1_v2, 2, sd, na.rm = TRUE)
+
+df_resultados_m1_v2 <- data.frame(
+  Escenario = nombres_columnas_m1_v2,
+  Media_Error_Pct = round(medias_m1_v2, 2),
+  SD_Pct = round(desviaciones_m1_v2, 2)
+)
+
+
+cat(" MODELO 1 V2\n")
+cat("Tiempo total de ejecucion:", round(as.numeric(tiempo_total_m1_v2), 2), "minutos.\n\n")
+
+print(df_resultados_m1_v2)
+```
+
+```{r modelo1_24_p1}
+mat_c1_m1_v2 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1_v2, function(x) x$c1))
+mat_c2_m1_v2 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1_v2, function(x) x$c2))
+mat_d1_m1_v2 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1_v2, function(x) x$d1))
+mat_d2_m1_v2 <- do.call(cbind, lapply(lista_funciones_alpha_t_m1_v2, function(x) x$d2))
+
+par(mfrow = c(2, 2))
+
+plot_nube_alpha_v2 <- function(matriz_datos, titulo) {
+  matplot(matriz_datos, 
+          type = "l", lty = 1, 
+          col = rgb(0, 0, 1, alpha = 0.05), 
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo,
+          xlim = c(0, 51),    
+          ylim = c(0, 24),    
+          xaxt = "n",         
+          yaxt = "n")        
+  
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+  
+  
+  axis(1, at = seq(1, 51, by = 10)) 
+  axis(2, at = seq(0, 24, by = 4), las = 1)
+}
+
+
+plot_nube_alpha_v2(mat_c1_m1_v2, "Alpha(t) - Curvas Originales (G1)")
+plot_nube_alpha_v2(mat_c2_m1_v2, "Alpha(t) - Curvas Originales (G2)")
+plot_nube_alpha_v2(mat_d1_m1_v2, "Alpha(t) - Derivadas (G1)")
+plot_nube_alpha_v2(mat_d2_m1_v2, "Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r modelo1_24_p2}
+par(mfrow = c(2, 2))
+
+plot_box_alpha_v2 <- function(matriz_datos, titulo) {
+  boxplot(t(matriz_datos), 
+          outline = FALSE, 
+          col = "lightblue", border = "blue",
+          xlab = "t", 
+          ylab = "Valor Alpha",
+          main = titulo,
+          xlim = c(0, 51),    
+          ylim = c(0, 24),    
+          xaxt = "n",         
+          yaxt = "n")
+  
+  lines(rowMeans(matriz_datos, na.rm = TRUE), col = "red", lwd = 2)
+  
+  axis(1, at = seq(1, 51, by = 10)) 
+  axis(2, at = seq(0, 24, by = 4), las = 1)
+}
+
+plot_box_alpha_v2(mat_c1_m1_v2, "Boxplot Alpha(t) - Curvas (G1)")
+plot_box_alpha_v2(mat_c2_m1_v2, "Boxplot Alpha(t) - Curvas (G2)")
+plot_box_alpha_v2(mat_d1_m1_v2, "Boxplot Alpha(t) - Derivadas (G1)")
+plot_box_alpha_v2(mat_d2_m1_v2, "Boxplot Alpha(t) - Derivadas (G2)")
+
+par(mfrow = c(1, 1))
+```
+
+```{r modelo1_24_p3}
+graficar_frecuencia_alpha_constante_v2 <- function(matriz_errores, columna_nombre, titulo) {
+  valores <- matriz_errores[, columna_nombre]
+  valores <- valores[!is.na(valores)]
+  
+  niveles_alpha <- c(seq(0.5, 8, by = 0.5), 9:16, seq(18, 24, by = 2))
+  frecuencias <- table(factor(valores, levels = niveles_alpha))
+  
+  barplot(frecuencias, 
+          main = titulo, 
+          xlab = "", 
+          ylab = "Frecuencia Total", 
+          col = "#4682B4", 
+          border = "white", 
+          las = 2,
+          cex.names = 0.7)
+          
+  title(xlab = expression(paste("Valor de ", alpha)), line = 2.5)
+}
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_C1", "Frecuencia Curva Grupo 1")
+graficar_frecuencia_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_C2", "Frecuencia Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_frecuencia_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_D1", "Frecuencia Derivada Grupo 1")
+graficar_frecuencia_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_D2", "Frecuencia Derivada Grupo 2")
+
+
+graficar_densidad_alpha_constante_v2 <- function(matriz_errores, columna_nombre, titulo) {
+  
+  valores <- matriz_errores[, columna_nombre]
+  valores <- as.numeric(valores[!is.na(valores)])
+  
+  if(length(valores) < 2) {
+    plot.new()
+    text(0.5, 0.5, "Datos insuficientes")
+    return(NULL)
+  }
+
+  hist(valores, 
+       prob = TRUE, 
+       main = titulo,
+       xlab = expression(paste("Valor de ", alpha)),
+       ylab = "Densidad",
+       col = "lightgray", 
+       border = "white",
+       las = 1,
+       xlim = c(0.5, 24),
+       ylim = c(0, 0.2))
+
+  lines(density(valores, na.rm = TRUE), 
+        col = "red", 
+        lwd = 2)
+}
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_C1", "Densidad Curva Grupo 1")
+graficar_densidad_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_C2", "Densidad Curva Grupo 2")
+
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+graficar_densidad_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_D1", "Densidad Derivada Grupo 1")
+graficar_densidad_alpha_constante_v2(errores_matrix_m1_v2, "Alpha_Opt_Const_D2", "Densidad Derivada Grupo 2")
+
+par(mfrow = c(1, 1))
+```
+
+```{r derivada_Modelo1Clasif}
+modeloC1_d1 <- modeloC1$xx.d1
+modeloC1_yy <- modeloC1$yy
+
+plot(modeloC1_d1, col = c(rep("blue", 100), rep("red", 100)), 
+     main = "Modelo 1: Derivadas",
+     xlab = "t", ylab = "X'(t)")
+
+legend("topright",
+       legend = c("Población 1", "Población 2"),
+       col = c("blue", "red"),
+       lty = 1,
+       lwd = 2,
+       bty = "n")
+
+plot(modeloC1_d1[modeloC1_yy == 1], col = "blue", 
+     main = "Modelo 1: Derivadas (Población 1)",
+     xlab = "Tiempo (t)", ylab = "X'(t)")
+
+plot(modeloC1_d1[modeloC1_yy == 2], col = "red", 
+     main = "Modelo 1: Derivadas (Población 2)",
+     xlab = "Tiempo (t)", ylab = "X'(t)")
+```
+
+```{r derivada_Modelo2Clasif}
+modeloC2_d1 <- modeloC2$xx.d1
+modeloC2_yy <- modeloC2$yy
+
+plot(modeloC2_d1, col = modeloC2_yy, main = "Modelo 2: Derivadas",
+     xlab = "t", ylab = "X'(t)")
+
+legend("topright", 
+       legend = c("Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4"), 
+       col = 1:4,
+       lty = 1,
+       lwd = 2,
+       bty = "n")
+
+```
